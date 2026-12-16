@@ -8,9 +8,9 @@ async function runSeed(reset: boolean) {
   try {
     const result = await seedDatabase(reset);
     const message = reset
-      ? "Database berhasil di-reset: 4 departemen dan 1 akun admin@anemone.id telah dibuat."
-      : result.alreadySeeded
-        ? "Struktur awal sudah tersedia. Seed bersifat idempotent, tidak ada duplikasi."
+      ? "Database berhasil di-reset: 4 departemen dan akun admin@anemone.id telah dibuat/diperbarui."
+      : result.adminUpdated
+        ? "Struktur awal sudah tersedia. Password akun admin@anemone.id telah diselaraskan."
         : "Struktur awal AEI Business Operation berhasil dibuat.";
 
     return NextResponse.json({
