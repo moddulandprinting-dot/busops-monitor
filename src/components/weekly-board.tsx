@@ -408,7 +408,7 @@ function TaskDetail({
               value={evidenceUrl}
               onChange={(event) => setEvidenceUrl(event.target.value)}
               required={status === "submitted"}
-              placeholder="https://drive.corp.id/..."
+              placeholder="https://drive.anemone.id/..."
               className="input"
             />
             <p className="mt-1 text-[10px] text-ink-400">
@@ -671,7 +671,7 @@ export function WeeklyBoard({
             <EmptyState
               icon={UserRound}
               title="Belum ada staff dalam scope"
-              description="Pastikan data pengguna dan departemen sudah di-seed."
+              description="Tambahkan staff di menu Manajemen User agar jadwal mingguan dapat ditampilkan."
             />
           </div>
         )}

@@ -875,6 +875,18 @@ export function UserManagement({
               </tbody>
             </table>
           </div>
+        ) : users.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={Users}
+              title="Belum ada anggota tim"
+              description={
+                isHod
+                  ? "Tambahkan SPV atau Staff melalui tombol Tambah User untuk mulai mengelola tim."
+                  : "Tambahkan Staff pada departemen yang Anda kelola melalui tombol Tambah Staff."
+              }
+            />
+          </div>
         ) : (
           <div className="p-5">
             <EmptyState

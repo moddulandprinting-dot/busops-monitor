@@ -295,34 +295,42 @@ export default async function DashboardPage() {
           </div>
 
           {user.role === "HOD" ? (
-            <div className="space-y-5">
-              {departmentPerformance.map((department) => {
-                const tone = kpiTone(department.score);
-                return (
-                  <div key={department.id}>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className={`h-2.5 w-2.5 rounded-full ${department.color}`} />
-                        <p className="text-sm font-semibold text-ink-800">
-                          {department.name}
-                        </p>
-                        <span className="text-[10px] text-ink-400">
-                          {department.staffCount} staff · {department.taskCount} tugas
+            staff.length > 0 ? (
+              <div className="space-y-5">
+                {departmentPerformance.map((department) => {
+                  const tone = kpiTone(department.score);
+                  return (
+                    <div key={department.id}>
+                      <div className="mb-2 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className={`h-2.5 w-2.5 rounded-full ${department.color}`} />
+                          <p className="text-sm font-semibold text-ink-800">
+                            {department.name}
+                          </p>
+                          <span className="text-[10px] text-ink-400">
+                            {department.staffCount} staff · {department.taskCount} tugas
+                          </span>
+                        </div>
+                        <span className={`text-sm font-bold ${tone.text}`}>
+                          {department.score.toFixed(1)}
                         </span>
                       </div>
-                      <span className={`text-sm font-bold ${tone.text}`}>
-                        {department.score.toFixed(1)}
-                      </span>
+                      <Progress
+                        value={department.score}
+                        barClassName={department.color}
+                        className="h-2.5"
+                      />
                     </div>
-                    <Progress
-                      value={department.score}
-                      barClassName={department.color}
-                      className="h-2.5"
-                    />
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="Belum ada data staff"
+                description="Mulai tambahkan anggota tim di menu Manajemen User agar KPI departemen dapat dihitung."
+              />
+            )
           ) : rankedStaff.length > 0 ? (
             <div className="divide-y divide-slate-100">
               {rankedStaff.map((member, index) => {
@@ -364,7 +372,7 @@ export default async function DashboardPage() {
             <EmptyState
               icon={Users}
               title="Belum ada anggota tim"
-              description="Data staff akan tampil setelah proses seeding selesai."
+              description="Mulai tambahkan anggota tim di menu Manajemen User agar performa dapat ditampilkan."
             />
           )}
         </section>

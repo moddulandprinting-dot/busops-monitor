@@ -65,6 +65,7 @@ export default async function TasksPage({
   ]);
 
   const canReview = isManager(user);
+  const hasFilters = Boolean(week || departmentId || status || search);
 
   return (
     <div>
@@ -318,8 +319,12 @@ export default async function TasksPage({
           <div className="p-5">
             <EmptyState
               icon={ClipboardList}
-              title="Tidak ada tugas yang cocok"
-              description="Coba ubah kombinasi filter atau reset pencarian untuk melihat tugas lainnya."
+              title={hasFilters ? "Tidak ada tugas yang cocok" : "Belum ada tugas"}
+              description={
+                hasFilters
+                  ? "Coba ubah kombinasi filter atau reset pencarian untuk melihat tugas lainnya."
+                  : "Tambahkan tugas pertama dari Weekly Board agar mulai terlihat di sini."
+              }
             />
           </div>
         )}

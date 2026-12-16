@@ -304,7 +304,7 @@ export default async function KpiPage() {
             <EmptyState
               icon={Users}
               title="Belum ada staff untuk dinilai"
-              description="Data KPI akan muncul setelah staff dan tugas tersedia."
+              description="Mulai tambahkan anggota tim di menu Manajemen User. KPI akan muncul setelah staff dan tugas tersedia."
             />
           </div>
         )}
@@ -370,38 +370,48 @@ export default async function KpiPage() {
             Kontribusi KPI tertinggi dalam scope Anda.
           </p>
 
-          <div className="mt-5 space-y-4">
-            {rows.slice(0, 3).map((row, index) => {
-              const tone = kpiTone(row.kpi.finalScore);
-              return (
-                <div key={row.id} className="flex items-center gap-3">
-                  <span className="w-4 text-[10px] font-bold text-ink-300">
-                    {index + 1}
-                  </span>
-                  <Avatar
-                    name={row.name}
-                    initials={initials(row.name)}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-ink-800">
-                        {row.name}
-                      </p>
-                      <span className={`text-xs font-bold ${tone.text}`}>
-                        {row.kpi.finalScore.toFixed(1)}
-                      </span>
-                    </div>
-                    <Progress
-                      value={row.kpi.finalScore}
-                      className="mt-1.5 h-1.5"
-                      barClassName={tone.bar}
+          {rows.length > 0 ? (
+            <div className="mt-5 space-y-4">
+              {rows.slice(0, 3).map((row, index) => {
+                const tone = kpiTone(row.kpi.finalScore);
+                return (
+                  <div key={row.id} className="flex items-center gap-3">
+                    <span className="w-4 text-[10px] font-bold text-ink-300">
+                      {index + 1}
+                    </span>
+                    <Avatar
+                      name={row.name}
+                      initials={initials(row.name)}
+                      size="sm"
                     />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-xs font-semibold text-ink-800">
+                          {row.name}
+                        </p>
+                        <span className={`text-xs font-bold ${tone.text}`}>
+                          {row.kpi.finalScore.toFixed(1)}
+                        </span>
+                      </div>
+                      <Progress
+                        value={row.kpi.finalScore}
+                        className="mt-1.5 h-1.5"
+                        barClassName={tone.bar}
+                      />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-5">
+              <EmptyState
+                icon={Trophy}
+                title="Belum ada peringkat"
+                description="Peringkat KPI akan tampil setelah ada anggota tim dengan tugas yang dinilai."
+              />
+            </div>
+          )}
 
           <div className="mt-5 flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[10px] leading-relaxed text-ink-500">
             <Info className="h-4 w-4 shrink-0 text-ink-400" />
