@@ -1,0 +1,98 @@
+# BusOps Monitor
+
+Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Divisi Business Operation. Mencakup dashboard eksekutif, weekly board Senin–Sabtu, daftar tugas dengan validasi SPV, serta monitoring dan ekspor KPI.
+
+## Stack
+
+- Next.js 14 (App Router) + TypeScript
+- Tailwind CSS + Lucide React
+- Neon Serverless PostgreSQL (`@neondatabase/serverless`)
+- Drizzle ORM + Drizzle Kit
+- Autentikasi sesi cookie (HMAC-signed, password di-hash dengan scrypt)
+
+## Menjalankan Aplikasi
+
+```bash
+npm install
+```
+
+Salin `.env.example` menjadi `.env`, lalu isi:
+
+```env
+DATABASE_URL="postgresql://user:password@host/database?sslmode=require"
+AUTH_SECRET="ganti-dengan-secret-acak"
+```
+
+`DATABASE_URL` dapat diambil dari dashboard project Neon. Setelah itu:
+
+```bash
+npm run dev
+```
+
+Buka `http://localhost:3000/login`.
+
+1. Klik **Reset / Seed Data Awal** untuk membuat tabel dan mengisi data demo.
+2. Gunakan **Quick Demo Login**, atau login manual dengan password `123456`.
+3. Setelah data ada, tombol seed akan meminta konfirmasi sekali lagi jika ingin reset total.
+
+Opsional, tabel juga bisa dibuat lebih dulu dengan:
+
+```bash
+npm run db:push
+```
+
+## Akun Demo
+
+Semua password: `123456`
+
+| Role | Nama | Email | Cakupan |
+| --- | --- | --- | --- |
+| HOD | Bapak Hendra Wijaya | hendra.wijaya@corp.id | Semua departemen |
+| SPV | Ibu Clarissa Putri | clarissa.fin@corp.id | Finance & Tax |
+| SPV | Bapak Dimas Pratama | dimas.acc@corp.id | Accounting |
+| SPV | Bapak Bagus Santoso | bagus.wh@corp.id | Warehouse |
+| Staff | Sari Rahmawati | sari.fin@corp.id | Finance |
+| Staff | Rizky Ramadhan | rizky.fin@corp.id | Finance |
+| Staff | Nadia Kusuma | nadia.tax@corp.id | Tax |
+| Staff | Kevin Tanuwijaya | kevin.acc@corp.id | Accounting |
+| Staff | Maya Lestari | maya.acc@corp.id | Accounting |
+| Staff | Mr Angga | angga.wh@corp.id | Warehouse |
+| Staff | Mr Ron | ron.wh@corp.id | Warehouse |
+| Staff | Mr Rexa | rexa.wh@corp.id | Warehouse |
+
+## Fitur
+
+- `/login` — form email/password, quick demo login per role, seed data.
+- `/dashboard` — metrik mingguan, perbandingan KPI departemen untuk HOD, tugas prioritas, antrean review.
+- `/weekly` — matriks staff × Senin–Sabtu, penambahan tugas per sel oleh SPV/HOD, update status/catatan/bukti oleh staff.
+- `/tasks` — filter minggu, departemen, status, pencarian, serta modal validasi dan penilaian.
+- `/kpi` — skor KPI otomatis dan ekspor CSV.
+
+## Rumus KPI
+
+```text
+Skor Akhir = (50% × Completion Rate)
+           + (30% × On-Time Delivery)
+           + (20% × Quality Score)
+```
+
+- Completion per status: Approved = 100, Submitted = 80, In Progress = 35, To Do = 0. Revisi dihitung 35.
+- On-Time dan Quality dihitung dari tugas yang sudah direview SPV.
+
+## API
+
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `POST /api/seed` (body opsional `{ "force": true, "resetConfirmation": "RESET_BUSOPS_DEMO" }`)
+- `POST /api/tasks`
+- `PATCH /api/tasks/:id`
+- `GET /api/kpi/export`
+
+## Build & Lint
+
+```bash
+npm run lint
+npm run build
+```
+
+> Catatan: reset seed tanpa autentikasi disediakan untuk kemudahan demo. Untuk deployment nyata, lindungi atau nonaktifkan jalur reset tersebut.

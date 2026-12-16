@@ -1,0 +1,727 @@
+"use client";
+
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock3,
+  ExternalLink,
+  Link2,
+  Loader2,
+  Plus,
+  UserRound,
+} from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+import { Avatar } from "@/components/ui/avatar";
+import { StatusBadge } from "@/components/ui/badges";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
+import {
+  DAY_LABELS,
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  type Role,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/constants";
+import { cn, formatDateShort, initials } from "@/lib/utils";
+
+type BoardTask = {
+  id: number;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigneeId: number;
+  assigneeName: string;
+  departmentId: number;
+  departmentName: string;
+  week: number;
+  dayOfWeek: number;
+  dueDate: string;
+  notes: string | null;
+  evidenceUrl: string | null;
+  qualityScore: number | null;
+  onTime: boolean | null;
+  feedback: string | null;
+};
+
+type Staff = {
+  id: number;
+  name: string;
+  email: string;
+  title: string | null;
+  departmentId: number | null;
+  departmentName: string | null;
+};
+
+type Day = {
+  label: string;
+  date: string;
+  short: string;
+};
+
+const taskAccent: Record<TaskStatus, string> = {
+  todo: "border-l-slate-300 hover:bg-slate-50",
+  in_progress: "border-l-blue-400 hover:bg-blue-50/40",
+  submitted: "border-l-amber-400 hover:bg-amber-50/40",
+  approved: "border-l-emerald-400 hover:bg-emerald-50/40",
+  revision: "border-l-rose-400 hover:bg-rose-50/40",
+};
+
+const statusDot: Record<TaskStatus, string> = {
+  todo: "bg-slate-400",
+  in_progress: "bg-blue-500",
+  submitted: "bg-amber-500",
+  approved: "bg-emerald-500",
+  revision: "bg-rose-500",
+};
+
+async function readError(response: Response, fallback: string) {
+  try {
+    const data = (await response.json()) as { error?: string };
+    return data.error ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function AddTaskForm({
+  week,
+  day,
+  dayOfWeek,
+  staff,
+  targetStaffId,
+  onCancel,
+  onSaved,
+}: {
+  week: number;
+  day: Day;
+  dayOfWeek: number;
+  staff: Staff[];
+  targetStaffId: number;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [assigneeId, setAssigneeId] = useState(targetStaffId);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assigneeId,
+          title,
+          description,
+          priority,
+          week,
+          dayOfWeek,
+        }),
+      });
+
+      if (!response.ok) {
+        setError(await readError(response, "Gagal menambahkan tugas."));
+        return;
+      }
+
+      onSaved();
+    } catch {
+      setError("Tidak dapat menghubungi server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-xs font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
+        <CalendarDays className="h-4 w-4" />
+        Week {week} · {day.label}, {day.short}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="add-assignee" className="field-label">
+            Staff
+          </label>
+          <select
+            id="add-assignee"
+            value={assigneeId}
+            onChange={(event) => setAssigneeId(Number(event.target.value))}
+            className="select"
+          >
+            {staff.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name} · {member.departmentName}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="add-priority" className="field-label">
+            Prioritas
+          </label>
+          <select
+            id="add-priority"
+            value={priority}
+            onChange={(event) =>
+              setPriority(event.target.value as TaskPriority)
+            }
+            className="select"
+          >
+            {TASK_PRIORITIES.map((item) => (
+              <option key={item} value={item}>
+                {TASK_PRIORITY_LABELS[item]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="add-title" className="field-label">
+          Judul tugas
+        </label>
+        <input
+          id="add-title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          required
+          maxLength={160}
+          placeholder="Contoh: Rekonsiliasi bank statement BCA"
+          className="input"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="add-description" className="field-label">
+          Deskripsi <span className="font-normal text-ink-400">(opsional)</span>
+        </label>
+        <textarea
+          id="add-description"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="Konteks, output yang diharapkan, atau catatan tambahan..."
+          className="textarea"
+        />
+      </div>
+
+      {error ? (
+        <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {error}
+        </p>
+      ) : null}
+
+      <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <button type="button" onClick={onCancel} className="btn-secondary">
+          Batal
+        </button>
+        <button type="submit" disabled={loading} className="btn-primary">
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Plus className="h-4 w-4" />
+          )}
+          Tambah Tugas
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function TaskDetail({
+  task,
+  user,
+  onSaved,
+}: {
+  task: BoardTask;
+  user: { id: number; role: Role };
+  onSaved: () => void;
+}) {
+  const canEdit =
+    user.role === "STAFF" &&
+    task.assigneeId === user.id &&
+    task.status !== "approved";
+
+  const initialStatus: TaskStatus =
+    task.status === "revision" ? "in_progress" : task.status;
+
+  const [status, setStatus] = useState<TaskStatus>(
+    initialStatus === "approved" ? "submitted" : initialStatus,
+  );
+  const [notes, setNotes] = useState(task.notes ?? "");
+  const [evidenceUrl, setEvidenceUrl] = useState(task.evidenceUrl ?? "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update",
+          status,
+          notes,
+          evidenceUrl,
+        }),
+      });
+
+      if (!response.ok) {
+        setError(await readError(response, "Gagal memperbarui tugas."));
+        return;
+      }
+
+      onSaved();
+    } catch {
+      setError("Tidak dapat menghubungi server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={task.status} />
+          <span className="pill bg-white text-ink-600 ring-slate-200">
+            {task.priority === "high"
+              ? "Prioritas tinggi"
+              : task.priority === "medium"
+                ? "Prioritas sedang"
+                : "Prioritas rendah"}
+          </span>
+          <span className="text-[11px] text-ink-400">
+            {task.departmentName} · {DAY_LABELS[task.dayOfWeek - 1]},{" "}
+            {formatDateShort(task.dueDate)}
+          </span>
+        </div>
+        {task.description ? (
+          <p className="mt-3 text-xs leading-relaxed text-ink-500">
+            {task.description}
+          </p>
+        ) : null}
+      </div>
+
+      {task.feedback ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+            Feedback SPV
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-amber-900">
+            {task.feedback}
+          </p>
+          {task.qualityScore !== null ? (
+            <p className="mt-2 text-[10px] font-semibold text-amber-700">
+              Quality score: {task.qualityScore}/100 ·{" "}
+              {task.onTime ? "On-time" : "Terlambat"}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {task.notes ? (
+        <div>
+          <p className="field-label">Catatan hasil kerja</p>
+          <p className="rounded-xl border border-slate-100 p-3 text-xs leading-relaxed text-ink-600">
+            {task.notes}
+          </p>
+        </div>
+      ) : null}
+
+      {task.evidenceUrl ? (
+        <a
+          href={task.evidenceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-3.5 py-3 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+        >
+          <Link2 className="h-4 w-4" />
+          Buka bukti laporan
+          <ExternalLink className="ml-auto h-3.5 w-3.5" />
+        </a>
+      ) : null}
+
+      {canEdit ? (
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 border-t border-slate-100 pt-5"
+        >
+          <div>
+            <label htmlFor="task-status" className="field-label">
+              Status pekerjaan
+            </label>
+            <select
+              id="task-status"
+              value={status}
+              onChange={(event) =>
+                setStatus(event.target.value as TaskStatus)
+              }
+              className="select"
+            >
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="submitted">Submitted</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="task-notes" className="field-label">
+              Catatan hasil kerja
+            </label>
+            <textarea
+              id="task-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Tuliskan progres, kendala, atau hasil pekerjaan..."
+              className="textarea"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="task-evidence" className="field-label">
+              Link bukti laporan
+            </label>
+            <input
+              id="task-evidence"
+              type="url"
+              value={evidenceUrl}
+              onChange={(event) => setEvidenceUrl(event.target.value)}
+              required={status === "submitted"}
+              placeholder="https://drive.corp.id/..."
+              className="input"
+            />
+            <p className="mt-1 text-[10px] text-ink-400">
+              Wajib diisi saat status berubah menjadi Submitted.
+            </p>
+          </div>
+
+          {error ? (
+            <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex justify-end gap-2">
+            <button type="submit" disabled={loading} className="btn-primary">
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ClipboardCheck className="h-4 w-4" />
+              )}
+              Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-ink-500">
+          {task.status === "approved"
+            ? "Tugas ini sudah approved dan dikunci oleh sistem."
+            : "Mode lihat: hanya staff pemilik tugas yang dapat memperbarui status."}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function WeeklyBoard({
+  week,
+  days,
+  staff,
+  tasks,
+  user,
+}: {
+  week: number;
+  days: Day[];
+  staff: Staff[];
+  tasks: BoardTask[];
+  user: { id: number; name: string; role: Role };
+}) {
+  const router = useRouter();
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [addTarget, setAddTarget] = useState<{
+    staffId: number;
+    day: number;
+  } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<BoardTask | null>(null);
+
+  const canManage = user.role === "HOD" || user.role === "SPV";
+  const departments = useMemo(() => {
+    const map = new Map<number, string>();
+    staff.forEach((member) => {
+      if (member.departmentId && member.departmentName) {
+        map.set(member.departmentId, member.departmentName);
+      }
+    });
+    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }, [staff]);
+
+  const visibleStaff = staff.filter(
+    (member) =>
+      departmentFilter === "all" ||
+      String(member.departmentId) === departmentFilter,
+  );
+
+  const targetStaff = addTarget
+    ? staff.find((member) => member.id === addTarget.staffId)
+    : null;
+
+  const totalSubmitted = tasks.filter(
+    (task) => task.status === "submitted",
+  ).length;
+  const totalApproved = tasks.filter(
+    (task) => task.status === "approved",
+  ).length;
+
+  function tasksFor(staffId: number, dayOfWeek: number) {
+    return tasks.filter(
+      (task) => task.assigneeId === staffId && task.dayOfWeek === dayOfWeek,
+    );
+  }
+
+  function refreshAndClose() {
+    setAddTarget(null);
+    setSelectedTask(null);
+    router.refresh();
+  }
+
+  return (
+    <>
+      <div className="card overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="pill bg-brand-50 text-brand-700 ring-brand-200">
+              <CalendarDays className="h-3 w-3" />
+              Week {week}
+            </span>
+            <span className="pill bg-slate-50 text-ink-600 ring-slate-200">
+              {tasks.length} tugas
+            </span>
+            <span className="pill bg-amber-50 text-amber-700 ring-amber-200">
+              <Clock3 className="h-3 w-3" />
+              {totalSubmitted} submitted
+            </span>
+            <span className="pill bg-emerald-50 text-emerald-700 ring-emerald-200">
+              <CheckCircle2 className="h-3 w-3" />
+              {totalApproved} approved
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {departments.length > 1 ? (
+              <select
+                value={departmentFilter}
+                onChange={(event) => setDepartmentFilter(event.target.value)}
+                className="input h-9 w-auto py-0 text-xs"
+                aria-label="Filter departemen"
+              >
+                <option value="all">Semua departemen</option>
+                {departments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <span className="hidden items-center gap-1.5 text-[10px] font-medium text-ink-400 md:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+              Klik tugas untuk detail
+            </span>
+          </div>
+        </div>
+
+        {visibleStaff.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1260px] border-separate border-spacing-0">
+              <thead>
+                <tr>
+                  <th className="sticky left-0 z-20 w-56 border-b border-r border-slate-100 bg-slate-50/95 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-ink-400 backdrop-blur">
+                    Staff / Departemen
+                  </th>
+                  {days.map((day) => (
+                    <th
+                      key={day.label}
+                      className="border-b border-slate-100 bg-slate-50/70 px-3 py-3 text-left"
+                    >
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
+                        {day.label}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-medium text-ink-400">
+                        {day.short}
+                      </p>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleStaff.map((member) => (
+                  <tr key={member.id} className="group/row">
+                    <td className="sticky left-0 z-10 border-b border-r border-slate-100 bg-white px-4 py-4 align-top group-hover/row:bg-slate-50/50">
+                      <div className="flex items-start gap-2.5">
+                        <Avatar
+                          name={member.name}
+                          initials={initials(member.name)}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-ink-800">
+                            {member.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-ink-400">
+                            {member.departmentName}
+                          </p>
+                          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-ink-500">
+                            <UserRound className="h-2.5 w-2.5" />
+                            Staff
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    {days.map((day, dayIndex) => {
+                      const dayOfWeek = dayIndex + 1;
+                      const dayTasks = tasksFor(member.id, dayOfWeek);
+                      return (
+                        <td
+                          key={day.label}
+                          className="border-b border-slate-100 px-2 py-2.5 align-top"
+                        >
+                          <div className="min-h-[96px] space-y-1.5">
+                            {dayTasks.map((task) => (
+                              <button
+                                key={task.id}
+                                type="button"
+                                onClick={() => setSelectedTask(task)}
+                                className={cn(
+                                  "w-full rounded-lg border border-slate-100 border-l-[3px] bg-white p-2 text-left shadow-sm transition",
+                                  taskAccent[task.status],
+                                )}
+                              >
+                                <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink-800">
+                                  {task.title}
+                                </p>
+                                <div className="mt-1.5 flex items-center gap-1.5">
+                                  <span
+                                    className={cn(
+                                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                                      statusDot[task.status],
+                                    )}
+                                  />
+                                  <span className="text-[9px] font-medium text-ink-400">
+                                    {TASK_STATUS_LABELS[task.status]}
+                                  </span>
+                                  {task.priority === "high" ? (
+                                    <span className="ml-auto rounded bg-rose-50 px-1 py-0.5 text-[8px] font-bold uppercase text-rose-600">
+                                      High
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </button>
+                            ))}
+
+                            {canManage ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAddTarget({
+                                    staffId: member.id,
+                                    day: dayOfWeek,
+                                  })
+                                }
+                                className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 px-2 py-1.5 text-[9px] font-semibold text-ink-400 transition hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-600"
+                              >
+                                <Plus className="h-3 w-3" />
+                                Tambah
+                              </button>
+                            ) : null}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-5">
+            <EmptyState
+              icon={UserRound}
+              title="Belum ada staff dalam scope"
+              description="Pastikan data pengguna dan departemen sudah di-seed."
+            />
+          </div>
+        )}
+      </div>
+
+      <Modal
+        open={addTarget !== null}
+        onClose={() => setAddTarget(null)}
+        title="Tambah Tugas Baru"
+        description={
+          targetStaff
+            ? `Untuk ${targetStaff.name} · ${targetStaff.departmentName}`
+            : undefined
+        }
+        size="md"
+      >
+        {addTarget && targetStaff ? (
+          <AddTaskForm
+            key={`${addTarget.staffId}-${addTarget.day}`}
+            week={week}
+            day={days[addTarget.day - 1]}
+            dayOfWeek={addTarget.day}
+            staff={staff}
+            targetStaffId={addTarget.staffId}
+            onCancel={() => setAddTarget(null)}
+            onSaved={refreshAndClose}
+          />
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={selectedTask !== null}
+        onClose={() => setSelectedTask(null)}
+        title={selectedTask?.title ?? "Detail Tugas"}
+        description={
+          selectedTask
+            ? `Ditugaskan kepada ${selectedTask.assigneeName} · ${selectedTask.departmentName}`
+            : undefined
+        }
+        size="md"
+      >
+        {selectedTask ? (
+          <TaskDetail
+            key={selectedTask.id}
+            task={selectedTask}
+            user={user}
+            onSaved={refreshAndClose}
+          />
+        ) : null}
+      </Modal>
+    </>
+  );
+}
