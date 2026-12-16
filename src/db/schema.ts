@@ -37,6 +37,10 @@ export const users = pgTable(
     departmentId: integer("department_id").references(() => departments.id, {
       onDelete: "set null",
     }),
+    mustChangePassword: boolean("must_change_password")
+      .notNull()
+      .default(true),
+    isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

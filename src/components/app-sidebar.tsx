@@ -2,29 +2,58 @@
 
 import {
   BarChart3,
-  BusFront,
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AeiLogo } from "@/components/AeiLogo";
+import { ChangePasswordModal } from "@/components/change-password-modal";
 import { Avatar } from "@/components/ui/avatar";
 import { ROLE_LABELS, type Role } from "@/lib/constants";
 import { cn, initials } from "@/lib/utils";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/weekly", label: "Weekly Board", icon: CalendarDays },
-  { href: "/tasks", label: "Daftar Tugas", icon: ClipboardList },
-  { href: "/kpi", label: "Monitoring KPI", icon: BarChart3 },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    managerOnly: false,
+  },
+  {
+    href: "/weekly",
+    label: "Weekly Board",
+    icon: CalendarDays,
+    managerOnly: false,
+  },
+  {
+    href: "/tasks",
+    label: "Daftar Tugas",
+    icon: ClipboardList,
+    managerOnly: false,
+  },
+  {
+    href: "/kpi",
+    label: "Monitoring KPI",
+    icon: BarChart3,
+    managerOnly: false,
+  },
+  {
+    href: "/users",
+    label: "Manajemen User",
+    icon: Users,
+    managerOnly: true,
+  },
 ];
 
 type SidebarUser = {
@@ -39,25 +68,25 @@ function NavContent({
   user,
   pathname,
   onNavigate,
+  onChangePassword,
 }: {
   user: SidebarUser;
   pathname: string;
   onNavigate?: () => void;
+  onChangePassword: () => void;
 }) {
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      !item.managerOnly || user.role === "HOD" || user.role === "SPV",
+  );
+
   return (
     <>
-      <div className="flex items-center gap-3 px-5 pb-8 pt-6">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">
-          <BusFront className="h-5 w-5" />
-        </span>
-        <div>
-          <p className="text-[15px] font-bold tracking-tight text-white">
-            BusOps Monitor
-          </p>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-400">
-            Business Operation
-          </p>
-        </div>
+      <div className="px-5 pb-7 pt-6">
+        <AeiLogo size="sm" showText onDark />
+        <p className="mt-3 pl-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-300">
+          AEI Business Operation
+        </p>
       </div>
 
       <div className="px-3">
@@ -65,7 +94,7 @@ function NavContent({
           Workspace
         </p>
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
@@ -126,6 +155,15 @@ function NavContent({
               </p>
               <p className="truncate text-[10px] text-ink-400">{user.email}</p>
             </div>
+            <button
+              type="button"
+              onClick={onChangePassword}
+              className="rounded-lg p-2 text-ink-400 transition hover:bg-white/10 hover:text-white"
+              aria-label="Ubah password"
+              title="Ubah password"
+            >
+              <KeyRound className="h-4 w-4" />
+            </button>
             <form action="/api/auth/logout" method="post">
               <button
                 type="submit"
@@ -146,6 +184,7 @@ function NavContent({
 export function AppSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
     setOpen(false);
@@ -154,19 +193,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
   return (
     <>
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
-            <BusFront className="h-[18px] w-[18px]" />
-          </span>
-          <div>
-            <p className="text-sm font-bold leading-tight text-ink-950">
-              BusOps Monitor
-            </p>
-            <p className="text-[10px] font-medium text-ink-400">
-              Business Operation
-            </p>
-          </div>
-        </div>
+        <AeiLogo size="sm" showText showSubtitle={false} />
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -183,9 +210,9 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             type="button"
             aria-label="Tutup menu"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-aei-navy/60 backdrop-blur-sm"
           />
-          <aside className="relative z-10 flex h-full w-[286px] animate-fade-in flex-col bg-ink-950 shadow-2xl">
+          <aside className="relative z-10 flex h-full w-[286px] animate-fade-in flex-col bg-aei-navy shadow-2xl">
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -198,14 +225,26 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
               user={user}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
+              onChangePassword={() => {
+                setOpen(false);
+                setPasswordOpen(true);
+              }}
             />
           </aside>
         </div>
       ) : null}
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/5 bg-ink-950 lg:flex">
-        <NavContent user={user} pathname={pathname} />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/5 bg-aei-navy lg:flex">
+        <NavContent
+          user={user}
+          pathname={pathname}
+          onChangePassword={() => setPasswordOpen(true)}
+        />
       </aside>
+
+      {passwordOpen ? (
+        <ChangePasswordModal onClose={() => setPasswordOpen(false)} />
+      ) : null}
     </>
   );
 }

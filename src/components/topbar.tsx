@@ -16,7 +16,7 @@ export function Topbar({ user }: { user: SessionUser }) {
   return (
     <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-slate-200/80 bg-white/85 px-8 backdrop-blur-md lg:flex">
       <div className="flex items-center gap-2 text-sm text-ink-500">
-        <span className="font-semibold text-ink-800">Business Operation</span>
+        <span className="font-semibold text-ink-800">AEI Business Operation</span>
         <span className="text-ink-300">/</span>
         <span>Workspace</span>
       </div>

@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  BusFront,
   CalendarCheck2,
   CheckCircle2,
   ShieldCheck,
@@ -8,6 +7,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 
+import { AeiLogo } from "@/components/AeiLogo";
 import { LoginForm } from "@/components/login-form";
 
 export const metadata: Metadata = {
@@ -35,25 +35,13 @@ const highlights = [
 export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-ink-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+      <section className="relative hidden overflow-hidden bg-aei-navy p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
         <div className="absolute inset-0 hero-grid" />
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-500/25 blur-3xl" />
+        <div className="absolute -bottom-24 left-1/3 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
 
         <div className="relative">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-lg shadow-brand-500/25">
-              <BusFront className="h-6 w-6" />
-            </span>
-            <div>
-              <p className="text-base font-bold tracking-tight">
-                BusOps Monitor
-              </p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400">
-                Business Operation
-              </p>
-            </div>
-          </div>
+          <AeiLogo size="lg" showText onDark />
 
           <div className="mt-20 max-w-xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-brand-200">
@@ -65,7 +53,8 @@ export default function LoginPage() {
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-300">
               Workspace terpadu untuk HOD, SPV, dan staff Business Operation
-              dalam merencanakan tugas, melakukan validasi, dan memantau KPI.
+              Anemone Educipta Investa dalam merencanakan tugas, melakukan
+              validasi, dan memantau KPI.
             </p>
 
             <div className="mt-10 space-y-3">
@@ -102,16 +91,8 @@ export default function LoginPage() {
 
       <section className="flex min-h-screen flex-col justify-center px-4 py-8 sm:px-8 lg:px-12 xl:px-20">
         <div className="mx-auto w-full max-w-[540px]">
-          <div className="mb-7 flex items-center gap-3 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
-              <BusFront className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-ink-950">BusOps Monitor</p>
-              <p className="text-[10px] font-medium text-ink-400">
-                Business Operation
-              </p>
-            </div>
+          <div className="mb-7 lg:hidden">
+            <AeiLogo size="sm" showText />
           </div>
           <LoginForm />
         </div>

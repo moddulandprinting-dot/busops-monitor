@@ -221,7 +221,7 @@ export default async function DashboardPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={`Week ${currentWeek} · Business Operation`}
+        eyebrow={`Week ${currentWeek} · AEI Business Operation`}
         title={greeting}
         description={
           user.role === "HOD"

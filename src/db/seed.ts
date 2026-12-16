@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -327,6 +327,8 @@ export async function seedDatabase(force = false) {
               departmentId: user.department
                 ? (departmentByName.get(user.department)?.id ?? null)
                 : null,
+              mustChangePassword: false,
+              isActive: true,
             })),
           )
           .onConflictDoNothing()
@@ -334,6 +336,22 @@ export async function seedDatabase(force = false) {
       : [];
 
   const allUsers = await db.select().from(users);
+
+  // Akun demo seed tidak perlu mengganti password. Kolom baru
+  // must_change_password bisa saja sudah bernilai true pada database lama,
+  // jadi selaraskan kembali untuk email demo yang sudah ada.
+  const seededEmails = userSeeds.map((user) => user.email);
+  if (
+    allUsers.some(
+      (user) => user.mustChangePassword && seededEmails.includes(user.email),
+    )
+  ) {
+    await db
+      .update(users)
+      .set({ mustChangePassword: false })
+      .where(inArray(users.email, seededEmails));
+  }
+
   const userByEmail = new Map(allUsers.map((user) => [user.email, user]));
 
   const missingUsers = userSeeds.filter(

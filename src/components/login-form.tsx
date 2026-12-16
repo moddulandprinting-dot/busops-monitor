@@ -44,14 +44,17 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(credentials),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        redirectTo?: string;
+      };
 
       if (!response.ok) {
         setError(data.error ?? "Login gagal. Silakan coba lagi.");
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(data.redirectTo ?? "/dashboard");
       router.refresh();
     } catch {
       setError("Tidak dapat menghubungi server. Coba lagi.");

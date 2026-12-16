@@ -4,11 +4,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "BusOps Monitor",
-    template: "%s · BusOps Monitor",
+    default: "AEI Business Operation | Anemone Educipta Investa",
+    template: "%s · AEI Business Operation",
   },
   description:
-    "Sistem monitoring manajemen pekerjaan mingguan dan KPI Divisi Business Operation.",
+    "Portal Business Operation dan Franchise Management Anemone Educipta Investa untuk monitoring pekerjaan mingguan, KPI, dan manajemen tim.",
 };
 
 export default function RootLayout({

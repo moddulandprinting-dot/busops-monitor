@@ -46,9 +46,22 @@ export async function POST(request: Request) {
     );
   }
 
+  if (!user.isActive) {
+    return NextResponse.json(
+      { error: "Akun ini dinonaktifkan. Hubungi HOD atau administrator." },
+      { status: 403 },
+    );
+  }
+
   const response = NextResponse.json({
     ok: true,
-    user: { id: user.id, name: user.name, role: user.role },
+    redirectTo: user.mustChangePassword ? "/set-password" : "/dashboard",
+    user: {
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+    },
   });
 
   response.cookies.set(SESSION_COOKIE, createSessionToken(user.id), {

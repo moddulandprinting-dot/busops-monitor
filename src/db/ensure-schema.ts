@@ -15,8 +15,12 @@ const statements = [
     role text NOT NULL,
     title text,
     department_id integer REFERENCES departments(id) ON DELETE SET NULL,
+    must_change_password boolean NOT NULL DEFAULT true,
+    is_active boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT true`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true`,
   `CREATE INDEX IF NOT EXISTS users_department_idx ON users (department_id)`,
   `CREATE TABLE IF NOT EXISTS spv_departments (
     id serial PRIMARY KEY,

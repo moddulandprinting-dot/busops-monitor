@@ -33,7 +33,7 @@ async function runSeed(forceRequested: boolean, resetConfirmation: string) {
         ? "Data demo berhasil di-reset dan di-seed ulang."
         : result.skippedTasks
           ? "Data awal sudah tersedia. Seed bersifat idempotent, tidak ada duplikasi."
-          : "Data awal BusOps Monitor berhasil dibuat.",
+          : "Data awal AEI Business Operation berhasil dibuat.",
       ...result,
     });
   } catch (error) {
