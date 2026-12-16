@@ -16,14 +16,14 @@ Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Divisi B
 npm install
 ```
 
-Salin `.env.example` menjadi `.env`, lalu isi:
+Salin `.env.example` menjadi `.env.local`, lalu isi:
 
 ```env
 DATABASE_URL="postgresql://user:password@host/database?sslmode=require"
 AUTH_SECRET="ganti-dengan-secret-acak"
 ```
 
-`DATABASE_URL` dapat diambil dari dashboard project Neon. Setelah itu:
+`DATABASE_URL` dapat diambil dari dashboard project Neon. Next.js memprioritaskan `.env.local` di atas `.env`. Di Vercel, isi variabel yang sama melalui **Project Settings → Environment Variables**.
 
 ```bash
 npm run dev
@@ -81,12 +81,15 @@ Skor Akhir = (50% × Completion Rate)
 
 ## API
 
+- `GET /api/health` — cek koneksi `SELECT 1` ke Neon.
+- `GET /api/seed` dan `POST /api/seed` — seed idempotent. Reset total: `/api/seed?force=true&confirm=RESET_BUSOPS_DEMO` atau body `{ "force": true, "resetConfirmation": "RESET_BUSOPS_DEMO" }`.
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
-- `POST /api/seed` (body opsional `{ "force": true, "resetConfirmation": "RESET_BUSOPS_DEMO" }`)
 - `POST /api/tasks`
 - `PATCH /api/tasks/:id`
 - `GET /api/kpi/export`
+
+Middleware hanya membatasi halaman aplikasi (`/dashboard`, `/weekly`, `/tasks`, `/kpi`). `/login`, `/api/seed`, dan `/api/health` sengaja tetap dapat diakses.
 
 ## Build & Lint
 

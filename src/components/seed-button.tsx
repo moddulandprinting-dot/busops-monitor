@@ -33,6 +33,7 @@ export function SeedButton() {
         error?: string;
         users?: number;
         tasks?: number;
+        skippedTasks?: boolean;
       };
 
       if (!response.ok) {
@@ -48,6 +49,15 @@ export function SeedButton() {
         setMessage({
           type: "error",
           text: data.error ?? "Seed data gagal.",
+        });
+        return;
+      }
+
+      if (data.skippedTasks && !confirmReset) {
+        setConfirmReset(true);
+        setMessage({
+          type: "warning",
+          text: "Data awal sudah tersedia. Klik sekali lagi untuk reset total data demo.",
         });
         return;
       }

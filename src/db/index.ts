@@ -3,10 +3,14 @@ import { drizzle } from "drizzle-orm/neon-http";
 
 import * as schema from "./schema";
 
-const connectionString =
-  process.env.DATABASE_URL ??
-  "postgresql://placeholder:placeholder@localhost:5432/placeholder";
+const databaseUrl = process.env.DATABASE_URL?.trim();
 
-export const sqlClient = neon(connectionString);
+if (!databaseUrl) {
+  throw new Error(
+    "DATABASE_URL belum diset. Tambahkan connection string Neon di .env.local (lokal) atau Environment Variables Vercel.",
+  );
+}
+
+export const sqlClient = neon(databaseUrl);
 
 export const db = drizzle(sqlClient, { schema });

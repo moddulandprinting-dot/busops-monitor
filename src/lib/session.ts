@@ -1,14 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const SESSION_COOKIE = "busops_session";
-export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
+import { SESSION_MAX_AGE } from "./session-constants";
 
-export function isSecureRequest(request: Request): boolean {
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  return (
-    forwardedProto === "https" || new URL(request.url).protocol === "https:"
-  );
-}
+export { SESSION_COOKIE, SESSION_MAX_AGE } from "./session-constants";
 
 type SessionPayload = {
   uid: number;

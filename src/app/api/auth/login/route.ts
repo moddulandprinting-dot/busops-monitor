@@ -6,7 +6,6 @@ import { users } from "@/db/schema";
 import { verifyPassword } from "@/lib/password";
 import {
   createSessionToken,
-  isSecureRequest,
   SESSION_COOKIE,
   SESSION_MAX_AGE,
 } from "@/lib/session";
@@ -55,7 +54,7 @@ export async function POST(request: Request) {
   response.cookies.set(SESSION_COOKIE, createSessionToken(user.id), {
     httpOnly: true,
     sameSite: "lax",
-    secure: isSecureRequest(request),
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_MAX_AGE,
   });

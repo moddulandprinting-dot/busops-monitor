@@ -14,8 +14,6 @@ import { getDueDate, getWeekOfMonth } from "@/lib/utils";
 
 import { ensureSchema } from "./ensure-schema";
 
-export class SeedConflictError extends Error {}
-
 type DepartmentSeed = { name: string; code: string };
 
 type UserSeed = {
@@ -278,47 +276,77 @@ const currentWeekStatuses = [
 export async function seedDatabase(force = false) {
   await ensureSchema();
 
-  const [existing] = await db.select({ id: users.id }).from(users).limit(1);
-  if (existing && !force) {
-    throw new SeedConflictError(
-      "Data awal sudah tersedia. Login sebagai HOD untuk melakukan reset.",
+  if (force) {
+    await db.execute(
+      sql`TRUNCATE TABLE tasks, spv_departments, users, departments RESTART IDENTITY CASCADE`,
     );
   }
-
-  await db.execute(
-    sql`TRUNCATE TABLE tasks, spv_departments, users, departments RESTART IDENTITY CASCADE`,
-  );
 
   const insertedDepartments = await db
     .insert(departments)
     .values(departmentSeeds)
+    .onConflictDoNothing()
     .returning();
 
+  const allDepartments = await db.select().from(departments);
   const departmentByName = new Map(
-    insertedDepartments.map((department) => [department.name, department]),
+    allDepartments.map((department) => [department.name, department]),
   );
 
+  const missingDepartments = departmentSeeds.filter(
+    (department) => !departmentByName.has(department.name),
+  );
+  if (missingDepartments.length > 0) {
+    throw new Error(
+      `Seed gagal: departemen tidak tersedia (${missingDepartments
+        .map((department) => department.name)
+        .join(", ")}).`,
+    );
+  }
+
+  const existingUsers = await db.select().from(users);
+  const existingEmails = new Set(existingUsers.map((user) => user.email));
+  const missingUserSeeds = userSeeds.filter(
+    (user) => !existingEmails.has(user.email),
+  );
   const passwordHashes = await Promise.all(
-    userSeeds.map(() => hashPassword("123456")),
+    missingUserSeeds.map(() => hashPassword("123456")),
   );
 
-  const insertedUsers = await db
-    .insert(users)
-    .values(
-      userSeeds.map((user, index) => ({
-        name: user.name,
-        email: user.email,
-        passwordHash: passwordHashes[index],
-        role: user.role,
-        title: user.title,
-        departmentId: user.department
-          ? (departmentByName.get(user.department)?.id ?? null)
-          : null,
-      })),
-    )
-    .returning();
+  const insertedUsers =
+    missingUserSeeds.length > 0
+      ? await db
+          .insert(users)
+          .values(
+            missingUserSeeds.map((user, index) => ({
+              name: user.name,
+              email: user.email,
+              passwordHash: passwordHashes[index],
+              role: user.role,
+              title: user.title,
+              departmentId: user.department
+                ? (departmentByName.get(user.department)?.id ?? null)
+                : null,
+            })),
+          )
+          .onConflictDoNothing()
+          .returning()
+      : [];
 
-  const userByEmail = new Map(insertedUsers.map((user) => [user.email, user]));
+  const allUsers = await db.select().from(users);
+  const userByEmail = new Map(allUsers.map((user) => [user.email, user]));
+
+  const missingUsers = userSeeds.filter(
+    (user) => !userByEmail.has(user.email),
+  );
+  if (missingUsers.length > 0) {
+    throw new Error(
+      `Seed gagal: akun tidak tersedia (${missingUsers
+        .map((user) => user.email)
+        .join(", ")}).`,
+    );
+  }
+
   const hod = userByEmail.get("hendra.wijaya@corp.id");
   if (!hod) throw new Error("Seed HOD gagal dibuat.");
 
@@ -326,18 +354,23 @@ export async function seedDatabase(force = false) {
     (user) => user.role === "SPV" && user.manages?.length,
   );
 
-  await db.insert(spvDepartments).values(
-    spvSeeds.flatMap((spvSeed) => {
-      const spv = userByEmail.get(spvSeed.email);
-      if (!spv) return [];
-      return (spvSeed.manages ?? []).flatMap((departmentName) => {
-        const department = departmentByName.get(departmentName);
-        return department
-          ? [{ spvId: spv.id, departmentId: department.id }]
-          : [];
-      });
-    }),
-  );
+  const spvDepartmentValues = spvSeeds.flatMap((spvSeed) => {
+    const spv = userByEmail.get(spvSeed.email);
+    if (!spv) return [];
+    return (spvSeed.manages ?? []).flatMap((departmentName) => {
+      const department = departmentByName.get(departmentName);
+      return department
+        ? [{ spvId: spv.id, departmentId: department.id }]
+        : [];
+    });
+  });
+
+  if (spvDepartmentValues.length > 0) {
+    await db
+      .insert(spvDepartments)
+      .values(spvDepartmentValues)
+      .onConflictDoNothing();
+  }
 
   const departmentSpv = new Map<string, number>();
   for (const spvSeed of spvSeeds) {
@@ -348,12 +381,18 @@ export async function seedDatabase(force = false) {
     }
   }
 
+  const [taskCountRow] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(tasks);
+  const existingTaskCount = taskCountRow?.count ?? 0;
+  const shouldSeedTasks = existingTaskCount === 0;
+
   const staffSeeds = userSeeds.filter((user) => user.role === "STAFF");
   const currentWeek = getWeekOfMonth();
   const now = new Date();
   const taskRows: NewTask[] = [];
 
-  staffSeeds.forEach((staffSeed, staffIndex) => {
+  (shouldSeedTasks ? staffSeeds : []).forEach((staffSeed, staffIndex) => {
     const staff = userByEmail.get(staffSeed.email);
     const department = staffSeed.department
       ? departmentByName.get(staffSeed.department)
@@ -445,11 +484,28 @@ export async function seedDatabase(force = false) {
     }
   });
 
-  await db.insert(tasks).values(taskRows);
+  const insertedTasks =
+    taskRows.length > 0
+      ? await db
+          .insert(tasks)
+          .values(taskRows)
+          .onConflictDoNothing()
+          .returning({ id: tasks.id })
+      : [];
 
   return {
     departments: insertedDepartments.length,
     users: insertedUsers.length,
-    tasks: taskRows.length,
+    tasks: insertedTasks.length,
+    skippedTasks: !shouldSeedTasks,
+    alreadySeeded:
+      insertedDepartments.length === 0 &&
+      insertedUsers.length === 0 &&
+      insertedTasks.length === 0,
+    totals: {
+      departments: allDepartments.length,
+      users: allUsers.length,
+      tasks: existingTaskCount + insertedTasks.length,
+    },
   };
 }
