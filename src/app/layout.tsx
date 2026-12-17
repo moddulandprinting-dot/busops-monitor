@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   },
   description:
     "Portal Business Operation dan Franchise Management Anemone Educipta Investa untuk monitoring pekerjaan mingguan, KPI, dan manajemen tim.",
+  icons: {
+    icon: "/icon.png",
+  },
 };
 
 export default function RootLayout({
