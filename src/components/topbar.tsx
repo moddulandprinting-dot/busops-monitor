@@ -1,5 +1,6 @@
-import { Bell, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 
+import { NotificationBell } from "@/components/notification-bell";
 import { Avatar } from "@/components/ui/avatar";
 import type { SessionUser } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -30,14 +31,7 @@ export function Topbar({ user }: { user: SessionUser }) {
           </span>
         </div>
         <span className="h-6 w-px bg-slate-200" />
-        <button
-          type="button"
-          className="relative rounded-xl border border-slate-200 bg-white p-2 text-ink-500 shadow-sm transition hover:bg-slate-50 hover:text-ink-800"
-          aria-label="Notifikasi"
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-white" />
-        </button>
+        <NotificationBell />
         <div className="flex items-center gap-2.5">
           <Avatar name={user.name} initials={initials(user.name)} size="sm" />
           <div className="leading-tight">
