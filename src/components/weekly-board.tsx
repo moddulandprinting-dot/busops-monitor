@@ -2,8 +2,10 @@
 
 import {
   AlertCircle,
+  Building2,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Clock3,
   ExternalLink,
@@ -14,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -484,12 +486,14 @@ export function WeeklyBoard({
   week,
   days,
   staff,
+  departments,
   tasks,
   user,
 }: {
   week: number;
   days: Day[];
   staff: Staff[];
+  departments: Array<{ id: number; name: string }>;
   tasks: BoardTask[];
   user: { id: number; name: string; role: Role };
 }) {
@@ -503,43 +507,40 @@ export function WeeklyBoard({
   const [selectedTask, setSelectedTask] = useState<BoardTask | null>(null);
 
   const canManage = user.role === "HOD" || user.role === "SPV";
+  const canFilterDepartments =
+    user.role === "HOD" || (user.role === "SPV" && departments.length > 1);
 
   const scopedTasks = tasks.filter((task) => {
     if (scope === "mine") return task.assigneeId === user.id;
     if (scope === "team") return task.assigneeId !== user.id;
     return true;
   });
-  const departments = useMemo(() => {
-    const map = new Map<number, string>();
-    staff.forEach((member) => {
-      if (member.departmentId && member.departmentName) {
-        map.set(member.departmentId, member.departmentName);
-      }
-    });
-    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-  }, [staff]);
 
-  const visibleStaff = staff.filter(
-    (member) =>
+  const visibleTasks = scopedTasks.filter(
+    (task) =>
       departmentFilter === "all" ||
-      String(member.departmentId) === departmentFilter,
+      String(task.departmentId) === departmentFilter,
   );
+
+  const visibleStaff = staff.filter((member) => {
+    if (departmentFilter === "all") return true;
+    if (String(member.departmentId) === departmentFilter) return true;
+    return visibleTasks.some((task) => task.assigneeId === member.id);
+  });
 
   const targetStaff = addTarget
     ? staff.find((member) => member.id === addTarget.staffId)
     : null;
 
-  const totalSubmitted = scopedTasks.filter(
+  const totalSubmitted = visibleTasks.filter(
     (task) => task.status === "submitted",
   ).length;
-  const totalApproved = scopedTasks.filter(
+  const totalApproved = visibleTasks.filter(
     (task) => task.status === "approved",
   ).length;
 
   function tasksFor(staffId: number, dayOfWeek: number) {
-    return scopedTasks.filter(
+    return visibleTasks.filter(
       (task) => task.assigneeId === staffId && task.dayOfWeek === dayOfWeek,
     );
   }
@@ -586,7 +587,7 @@ export function WeeklyBoard({
               Week {week}
             </span>
             <span className="pill bg-slate-50 text-ink-600 ring-slate-200">
-              {tasks.length} tugas
+              {visibleTasks.length} tugas
             </span>
             <span className="pill bg-amber-50 text-amber-700 ring-amber-200">
               <Clock3 className="h-3 w-3" />
@@ -598,21 +599,25 @@ export function WeeklyBoard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {departments.length > 1 ? (
-              <select
-                value={departmentFilter}
-                onChange={(event) => setDepartmentFilter(event.target.value)}
-                className="input h-9 w-auto py-0 text-xs"
-                aria-label="Filter departemen"
-              >
-                <option value="all">Semua departemen</option>
-                {departments.map((department) => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap items-center gap-2">
+            {canFilterDepartments ? (
+              <div className="relative">
+                <Building2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-600" />
+                <select
+                  value={departmentFilter}
+                  onChange={(event) => setDepartmentFilter(event.target.value)}
+                  className="h-9 w-full appearance-none rounded-full border border-brand-200 bg-brand-50/60 pl-8 pr-8 text-xs font-semibold text-brand-800 outline-none transition hover:bg-brand-50 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 sm:w-auto"
+                  aria-label="Filter departemen"
+                >
+                  <option value="all">Semua Dept</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-600" />
+              </div>
             ) : null}
             <span className="hidden items-center gap-1.5 text-[10px] font-medium text-ink-400 md:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
@@ -738,8 +743,16 @@ export function WeeklyBoard({
           <div className="p-5">
             <EmptyState
               icon={UserRound}
-              title="Belum ada staff dalam scope"
-              description="Tambahkan staff di menu Manajemen User agar jadwal mingguan dapat ditampilkan."
+              title={
+                departmentFilter !== "all"
+                  ? "Tidak ada anggota atau tugas pada departemen ini"
+                  : "Belum ada staff dalam scope"
+              }
+              description={
+                departmentFilter !== "all"
+                  ? "Pilih departemen lain atau kembali ke Semua Dept."
+                  : "Tambahkan staff di menu Manajemen User agar jadwal mingguan dapat ditampilkan."
+              }
             />
           </div>
         )}

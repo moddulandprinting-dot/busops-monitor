@@ -3,7 +3,11 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { WeeklyBoard } from "@/components/weekly-board";
 import { requireUser } from "@/lib/auth";
-import { getAssignableUsers, getTasks } from "@/lib/data";
+import {
+  getAssignableUsers,
+  getScopedDepartments,
+  getTasks,
+} from "@/lib/data";
 import { DAY_LABELS, WEEK_OPTIONS } from "@/lib/constants";
 import {
   formatDateShort,
@@ -29,9 +33,10 @@ export default async function WeeklyPage({
       ? parsedWeek
       : getWeekOfMonth();
 
-  const [tasks, staff] = await Promise.all([
+  const [tasks, staff, departments] = await Promise.all([
     getTasks(user, { week }),
     getAssignableUsers(user, { includeSelf: user.role === "SPV" }),
+    getScopedDepartments(user),
   ]);
 
   const boardTasks = tasks.map((task) => ({
@@ -88,6 +93,10 @@ export default async function WeeklyPage({
         week={week}
         days={days}
         staff={staff}
+        departments={departments.map((department) => ({
+          id: department.id,
+          name: department.name,
+        }))}
         tasks={boardTasks}
         user={{ id: user.id, name: user.name, role: user.role }}
       />
