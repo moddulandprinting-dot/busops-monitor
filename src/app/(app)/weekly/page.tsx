@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { WeeklyBoard } from "@/components/weekly-board";
 import { requireUser } from "@/lib/auth";
-import { getStaff, getTasks } from "@/lib/data";
+import { getAssignableUsers, getTasks } from "@/lib/data";
 import { DAY_LABELS, WEEK_OPTIONS } from "@/lib/constants";
 import {
   formatDateShort,
@@ -31,7 +31,7 @@ export default async function WeeklyPage({
 
   const [tasks, staff] = await Promise.all([
     getTasks(user, { week }),
-    getStaff(user),
+    getAssignableUsers(user, { includeSelf: user.role === "SPV" }),
   ]);
 
   const boardTasks = tasks.map((task) => ({
@@ -64,7 +64,7 @@ export default async function WeeklyPage({
       <PageHeader
         eyebrow="Weekly Time Management"
         title="Weekly Board"
-        description={`Matriks jadwal Senin–Sabtu untuk Week ${week} (${getWeekRangeLabel(week)}). SPV dan HOD dapat menambah tugas langsung pada sel hari staff.`}
+        description={`Matriks jadwal Senin–Sabtu untuk Week ${week} (${getWeekRangeLabel(week)}). SPV dan HOD dapat menambah tugas langsung pada sel hari anggota tim.`}
         action={
           <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {WEEK_OPTIONS.map((option) => (

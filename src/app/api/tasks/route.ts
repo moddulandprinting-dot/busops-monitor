@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { tasks, users } from "@/db/schema";
+import { spvDepartments, tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import { TASK_PRIORITIES, type TaskPriority } from "@/lib/constants";
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     dayOfWeek > 6
   ) {
     return NextResponse.json(
-      { error: "Staff, minggu, atau hari tidak valid." },
+      { error: "Penerima tugas, minggu, atau hari tidak valid." },
       { status: 400 },
     );
   }
@@ -68,28 +68,55 @@ export async function POST(request: Request) {
     ? (priorityValue as TaskPriority)
     : "medium";
 
+  // HOD boleh menugaskan ke SPV maupun STAFF. SPV hanya boleh menugaskan
+  // ke STAFF pada departemen yang dikelolanya.
   const [assignee] = await db
     .select({
       id: users.id,
+      role: users.role,
       departmentId: users.departmentId,
+      isActive: users.isActive,
     })
     .from(users)
-    .where(and(eq(users.id, assigneeId), eq(users.role, "STAFF")))
+    .where(
+      and(
+        eq(users.id, assigneeId),
+        user.role === "HOD"
+          ? inArray(users.role, ["SPV", "STAFF"])
+          : eq(users.role, "STAFF"),
+      ),
+    )
     .limit(1);
 
-  if (!assignee) {
+  if (!assignee || !assignee.isActive) {
     return NextResponse.json(
-      { error: "Staff tidak ditemukan." },
+      { error: "Penerima tugas tidak ditemukan atau tidak aktif." },
       { status: 404 },
     );
   }
 
-  if (
-    !assignee.departmentId ||
-    !(await canManageDepartment(user, assignee.departmentId))
-  ) {
+  // Tugas untuk SPV mengikuti departemen miliknya, atau departemen pertama
+  // yang ia kelola bila department_id kosong.
+  let departmentId = assignee.departmentId;
+  if (!departmentId && assignee.role === "SPV") {
+    const [mapping] = await db
+      .select({ departmentId: spvDepartments.departmentId })
+      .from(spvDepartments)
+      .where(eq(spvDepartments.spvId, assignee.id))
+      .limit(1);
+    departmentId = mapping?.departmentId ?? null;
+  }
+
+  if (!departmentId) {
     return NextResponse.json(
-      { error: "Anda tidak memiliki akses ke departemen staff tersebut." },
+      { error: "Penerima tugas belum memiliki departemen." },
+      { status: 400 },
+    );
+  }
+
+  if (!(await canManageDepartment(user, departmentId))) {
+    return NextResponse.json(
+      { error: "Anda tidak memiliki akses ke departemen penerima tugas." },
       { status: 403 },
     );
   }
@@ -101,7 +128,7 @@ export async function POST(request: Request) {
         title,
         description: description || null,
         priority,
-        departmentId: assignee.departmentId,
+        departmentId,
         assigneeId: assignee.id,
         creatorId: user.id,
         week,

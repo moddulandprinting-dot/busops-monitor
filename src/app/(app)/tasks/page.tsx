@@ -287,7 +287,20 @@ export default async function TasksPage({
                       )}
                     </td>
                     <td className="table-cell text-right">
-                      {canReview && task.status === "submitted" ? (
+                      {task.assigneeId === user.id ? (
+                        task.status === "approved" ? (
+                          <span className="pill bg-emerald-50 text-emerald-700 ring-emerald-200">
+                            Approved
+                          </span>
+                        ) : (
+                          <Link
+                            href={`/weekly?week=${task.week}`}
+                            className="btn-secondary px-3 py-1.5 text-[11px]"
+                          >
+                            Input Laporan
+                          </Link>
+                        )
+                      ) : canReview && task.status === "submitted" ? (
                         <ReviewButton
                           task={{
                             id: task.id,

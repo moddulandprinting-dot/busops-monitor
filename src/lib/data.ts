@@ -5,15 +5,14 @@ import {
   ilike,
   inArray,
   or,
-  sql,
   type SQL,
 } from "drizzle-orm";
 
 import { db } from "@/db";
-import { departments, tasks, users } from "@/db/schema";
+import { departments, spvDepartments, tasks, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
-import type { TaskStatus } from "@/lib/constants";
+import type { Role, TaskStatus } from "@/lib/constants";
 
 export type TaskFilters = {
   week?: number;
@@ -67,10 +66,15 @@ export async function getTasks(
   if (user.role === "STAFF") {
     conditions.push(eq(tasks.assigneeId, user.id));
   } else if (user.role === "SPV") {
+    // SPV melihat tugas tim pada departemen yang dikelola, plus tugas miliknya
+    // sendiri yang dibuat oleh HOD (meskipun di luar pemetaan departemen).
     conditions.push(
       departmentIds.length > 0
-        ? inArray(tasks.departmentId, departmentIds)
-        : sql`false`,
+        ? (or(
+            inArray(tasks.departmentId, departmentIds),
+            eq(tasks.assigneeId, user.id),
+          ) as SQL)
+        : eq(tasks.assigneeId, user.id),
     );
   }
 
@@ -175,4 +179,128 @@ export async function getScopedDepartments(user: SessionUser) {
     .from(departments)
     .where(inArray(departments.id, departmentIds))
     .orderBy(asc(departments.name));
+}
+
+export type AssignableUser = {
+  id: number;
+  name: string;
+  email: string;
+  title: string | null;
+  role: Role;
+  departmentId: number | null;
+  departmentName: string | null;
+};
+
+const assignableColumns = {
+  id: users.id,
+  name: users.name,
+  email: users.email,
+  title: users.title,
+  role: users.role,
+  departmentId: users.departmentId,
+  departmentName: departments.name,
+};
+
+/**
+ * Melengkapi nama departemen untuk user ber-role SPV yang tidak memiliki
+ * department_id, memakai pemetaan spv_departments.
+ */
+async function fillSpvDepartmentLabels(
+  rows: AssignableUser[],
+): Promise<AssignableUser[]> {
+  const spvIds = rows
+    .filter((row) => row.role === "SPV")
+    .map((row) => row.id);
+  if (spvIds.length === 0) return rows;
+
+  const mappings = await db
+    .select({
+      spvId: spvDepartments.spvId,
+      departmentName: departments.name,
+    })
+    .from(spvDepartments)
+    .innerJoin(departments, eq(spvDepartments.departmentId, departments.id))
+    .where(inArray(spvDepartments.spvId, spvIds));
+
+  const namesBySpv = new Map<number, string[]>();
+  for (const mapping of mappings) {
+    const list = namesBySpv.get(mapping.spvId) ?? [];
+    list.push(mapping.departmentName);
+    namesBySpv.set(mapping.spvId, list);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    departmentName:
+      row.departmentName ??
+      (row.role === "SPV"
+        ? (namesBySpv.get(row.id)?.join(", ") ?? null)
+        : null),
+  }));
+}
+
+/**
+ * User yang dapat dipilih sebagai PIC tugas.
+ * - HOD: seluruh SPV dan STAFF aktif (untuk pembuatan tugas).
+ * - SPV: STAFF aktif dalam departemen yang dikelola (+ dirinya sendiri bila
+ *   includeSelf, untuk konteks melihat/mengerjakan tugas miliknya).
+ * - STAFF: dirinya sendiri.
+ */
+export async function getAssignableUsers(
+  user: SessionUser,
+  options: { includeSelf?: boolean } = {},
+): Promise<AssignableUser[]> {
+  if (user.role === "STAFF") {
+    const [row] = await db
+      .select(assignableColumns)
+      .from(users)
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .where(eq(users.id, user.id))
+      .limit(1);
+    return row ? [row] : [];
+  }
+
+  if (user.role === "SPV") {
+    const departmentIds = await getScopedDepartmentIds(user);
+    const staffRows =
+      departmentIds.length === 0
+        ? []
+        : await db
+            .select(assignableColumns)
+            .from(users)
+            .leftJoin(departments, eq(users.departmentId, departments.id))
+            .where(
+              and(
+                eq(users.role, "STAFF"),
+                eq(users.isActive, true),
+                inArray(users.departmentId, departmentIds),
+              ),
+            )
+            .orderBy(asc(departments.name), asc(users.name));
+
+    if (!options.includeSelf) return staffRows;
+
+    const [selfRow] = await db
+      .select(assignableColumns)
+      .from(users)
+      .leftJoin(departments, eq(users.departmentId, departments.id))
+      .where(eq(users.id, user.id))
+      .limit(1);
+
+    if (!selfRow) return staffRows;
+
+    const [labelledSelf] = await fillSpvDepartmentLabels([selfRow]);
+    return [labelledSelf, ...staffRows];
+  }
+
+  const rows = await db
+    .select(assignableColumns)
+    .from(users)
+    .leftJoin(departments, eq(users.departmentId, departments.id))
+    .where(
+      and(inArray(users.role, ["SPV", "STAFF"]), eq(users.isActive, true)),
+    )
+    .orderBy(asc(users.role), asc(users.name));
+
+  return fillSpvDepartmentLabels(rows);
 }

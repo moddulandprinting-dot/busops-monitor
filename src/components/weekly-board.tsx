@@ -10,8 +10,10 @@ import {
   Link2,
   Loader2,
   Plus,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -55,6 +57,7 @@ type Staff = {
   name: string;
   email: string;
   title: string | null;
+  role: Role;
   departmentId: number | null;
   departmentName: string | null;
 };
@@ -114,6 +117,9 @@ function AddTaskForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const supervisors = staff.filter((member) => member.role === "SPV");
+  const teamStaff = staff.filter((member) => member.role !== "SPV");
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -164,11 +170,26 @@ function AddTaskForm({
             onChange={(event) => setAssigneeId(Number(event.target.value))}
             className="select"
           >
-            {staff.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name} · {member.departmentName}
-              </option>
-            ))}
+            {supervisors.length > 0 ? (
+              <optgroup label="Supervisor (SPV)">
+                {supervisors.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                    {member.departmentName ? ` · ${member.departmentName}` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {teamStaff.length > 0 ? (
+              <optgroup label="Staff">
+                {teamStaff.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                    {member.departmentName ? ` · ${member.departmentName}` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
         </div>
         <div>
@@ -253,10 +274,11 @@ function TaskDetail({
   user: { id: number; role: Role };
   onSaved: () => void;
 }) {
-  const canEdit =
-    user.role === "STAFF" &&
-    task.assigneeId === user.id &&
-    task.status !== "approved";
+  const canEdit = task.assigneeId === user.id && task.status !== "approved";
+  const canReview =
+    (user.role === "HOD" || user.role === "SPV") &&
+    task.assigneeId !== user.id &&
+    task.status === "submitted";
 
   const initialStatus: TaskStatus =
     task.status === "revision" ? "in_progress" : task.status;
@@ -435,10 +457,23 @@ function TaskDetail({
           </div>
         </form>
       ) : (
-        <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-ink-500">
-          {task.status === "approved"
-            ? "Tugas ini sudah approved dan dikunci oleh sistem."
-            : "Mode lihat: hanya staff pemilik tugas yang dapat memperbarui status."}
+        <div className="space-y-3">
+          <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-ink-500">
+            {task.status === "approved"
+              ? "Tugas ini sudah approved dan dikunci oleh sistem."
+              : canReview
+                ? "Tugas ini menunggu validasi dan penilaian Anda."
+                : "Mode lihat: hanya pemilik tugas yang dapat memperbarui laporan."}
+          </div>
+          {canReview ? (
+            <Link
+              href="/tasks?status=submitted"
+              className="btn-primary w-full"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Validasi & Nilai
+            </Link>
+          ) : null}
         </div>
       )}
     </div>
@@ -460,6 +495,7 @@ export function WeeklyBoard({
 }) {
   const router = useRouter();
   const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [scope, setScope] = useState<"all" | "mine" | "team">("all");
   const [addTarget, setAddTarget] = useState<{
     staffId: number;
     day: number;
@@ -467,6 +503,12 @@ export function WeeklyBoard({
   const [selectedTask, setSelectedTask] = useState<BoardTask | null>(null);
 
   const canManage = user.role === "HOD" || user.role === "SPV";
+
+  const scopedTasks = tasks.filter((task) => {
+    if (scope === "mine") return task.assigneeId === user.id;
+    if (scope === "team") return task.assigneeId !== user.id;
+    return true;
+  });
   const departments = useMemo(() => {
     const map = new Map<number, string>();
     staff.forEach((member) => {
@@ -489,15 +531,15 @@ export function WeeklyBoard({
     ? staff.find((member) => member.id === addTarget.staffId)
     : null;
 
-  const totalSubmitted = tasks.filter(
+  const totalSubmitted = scopedTasks.filter(
     (task) => task.status === "submitted",
   ).length;
-  const totalApproved = tasks.filter(
+  const totalApproved = scopedTasks.filter(
     (task) => task.status === "approved",
   ).length;
 
   function tasksFor(staffId: number, dayOfWeek: number) {
-    return tasks.filter(
+    return scopedTasks.filter(
       (task) => task.assigneeId === staffId && task.dayOfWeek === dayOfWeek,
     );
   }
@@ -510,6 +552,32 @@ export function WeeklyBoard({
 
   return (
     <>
+      {user.role === "SPV" ? (
+        <div className="mb-4 flex w-fit items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          {(
+            [
+              { key: "all", label: "Semua" },
+              { key: "mine", label: "Tugas Saya (dari HOD)" },
+              { key: "team", label: "Tugas Tim Staff" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => setScope(option.key)}
+              className={cn(
+                "rounded-lg px-3 py-2 text-xs font-semibold transition",
+                scope === option.key
+                  ? "bg-ink-950 text-white shadow-sm"
+                  : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="card overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -595,7 +663,7 @@ export function WeeklyBoard({
                           </p>
                           <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-ink-500">
                             <UserRound className="h-2.5 w-2.5" />
-                            Staff
+                            {member.role === "SPV" ? "Supervisor" : "Staff"}
                           </p>
                         </div>
                       </div>
@@ -642,7 +710,7 @@ export function WeeklyBoard({
                               </button>
                             ))}
 
-                            {canManage ? (
+                            {canManage && member.id !== user.id ? (
                               <button
                                 type="button"
                                 onClick={() =>

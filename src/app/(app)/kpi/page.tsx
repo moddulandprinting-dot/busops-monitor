@@ -10,6 +10,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/page-header";
 import { Avatar } from "@/components/ui/avatar";
@@ -21,9 +22,9 @@ import {
   TASK_STATUS_LABELS,
   type TaskStatus,
 } from "@/lib/constants";
-import { getStaff, getTasks } from "@/lib/data";
+import { getAssignableUsers, getStaff, getTasks } from "@/lib/data";
 import { calculateKpi } from "@/lib/kpi";
-import { initials } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -54,9 +55,32 @@ const formulaStatuses: TaskStatus[] = [
   "todo",
 ];
 
-export default async function KpiPage() {
+export default async function KpiPage({
+  searchParams,
+}: {
+  searchParams: { role?: string | string[] };
+}) {
   const user = await requireUser();
-  const [staff, tasks] = await Promise.all([getStaff(user), getTasks(user)]);
+
+  const roleParam = Array.isArray(searchParams.role)
+    ? searchParams.role[0]
+    : searchParams.role;
+  const roleFilter: "all" | "SPV" | "STAFF" =
+    roleParam === "SPV" || roleParam === "STAFF" ? roleParam : "all";
+
+  const [baseMembers, tasks] = await Promise.all([
+    user.role === "HOD"
+      ? getAssignableUsers(user)
+      : getStaff(user).then((members) =>
+          members.map((member) => ({ ...member, role: "STAFF" as const })),
+        ),
+    getTasks(user),
+  ]);
+
+  const members =
+    user.role === "HOD" && roleFilter !== "all"
+      ? baseMembers.filter((member) => member.role === roleFilter)
+      : baseMembers;
 
   const tasksByStaff = new Map<number, typeof tasks>();
   for (const task of tasks) {
@@ -65,7 +89,7 @@ export default async function KpiPage() {
     tasksByStaff.set(task.assigneeId, list);
   }
 
-  const rows = staff
+  const rows = members
     .map((member) => {
       const memberTasks = tasksByStaff.get(member.id) ?? [];
       const kpi = calculateKpi(
@@ -102,10 +126,38 @@ export default async function KpiPage() {
         title="Monitoring KPI Individu"
         description="Skor KPI dihitung otomatis dari penyelesaian tugas, ketepatan waktu, dan kualitas hasil kerja yang telah divalidasi SPV."
         action={
-          <a href="/api/kpi/export" className="btn-primary">
-            <Download className="h-4 w-4" />
-            Ekspor Rapor CSV
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            {user.role === "HOD" ? (
+              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                {(
+                  [
+                    { value: "all", label: "Semua Role" },
+                    { value: "SPV", label: "SPV" },
+                    { value: "STAFF", label: "Staff" },
+                  ] as const
+                ).map((option) => (
+                  <Link
+                    key={option.value}
+                    href={
+                      option.value === "all" ? "/kpi" : `/kpi?role=${option.value}`
+                    }
+                    className={cn(
+                      "rounded-lg px-3 py-2 text-xs font-semibold transition",
+                      roleFilter === option.value
+                        ? "bg-ink-950 text-white shadow-sm"
+                        : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
+                    )}
+                  >
+                    {option.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            <a href="/api/kpi/export" className="btn-primary">
+              <Download className="h-4 w-4" />
+              Ekspor Rapor CSV
+            </a>
+          </div>
         }
       />
 
@@ -124,7 +176,7 @@ export default async function KpiPage() {
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Rata-rata skor akhir seluruh staff
+            Rata-rata skor akhir seluruh anggota
           </p>
         </div>
 
@@ -132,10 +184,10 @@ export default async function KpiPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold text-ink-400">
-                Staff Termonitor
+                Anggota Termonitor
               </p>
               <p className="mt-2 text-2xl font-bold text-ink-950">
-                {staff.length}
+                {members.length}
               </p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
@@ -191,7 +243,7 @@ export default async function KpiPage() {
         <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-ink-400" />
-            <h2 className="text-sm font-bold text-ink-900">KPI per Staff</h2>
+            <h2 className="text-sm font-bold text-ink-900">KPI per Anggota</h2>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-ink-500">
               {rows.length}
             </span>
@@ -208,7 +260,7 @@ export default async function KpiPage() {
               <thead className="border-b border-slate-100 bg-slate-50/60">
                 <tr>
                   <th className="table-head w-12">Rank</th>
-                  <th className="table-head">Staff</th>
+                  <th className="table-head">Anggota</th>
                   <th className="table-head">Tugas</th>
                   <th className="table-head w-44">Completion</th>
                   <th className="table-head">On-Time</th>
@@ -240,9 +292,21 @@ export default async function KpiPage() {
                             size="sm"
                           />
                           <div>
-                            <p className="text-xs font-semibold text-ink-800">
-                              {row.name}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-semibold text-ink-800">
+                                {row.name}
+                              </p>
+                              <span
+                                className={cn(
+                                  "pill px-1.5 py-0.5 text-[9px]",
+                                  row.role === "SPV"
+                                    ? "bg-brand-50 text-brand-700 ring-brand-200"
+                                    : "bg-slate-50 text-slate-600 ring-slate-200",
+                                )}
+                              >
+                                {row.role === "SPV" ? "SPV" : "Staff"}
+                              </span>
+                            </div>
                             <p className="text-[10px] text-ink-400">
                               {row.departmentName} · {row.email}
                             </p>
@@ -303,8 +367,8 @@ export default async function KpiPage() {
           <div className="p-5">
             <EmptyState
               icon={Users}
-              title="Belum ada staff untuk dinilai"
-              description="Mulai tambahkan anggota tim di menu Manajemen User. KPI akan muncul setelah staff dan tugas tersedia."
+              title="Belum ada anggota untuk dinilai"
+              description="Mulai tambahkan anggota tim di menu Manajemen User. KPI akan muncul setelah anggota dan tugas tersedia."
             />
           </div>
         )}

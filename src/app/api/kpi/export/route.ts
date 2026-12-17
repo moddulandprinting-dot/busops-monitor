@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
-import { getStaff, getTasks } from "@/lib/data";
+import { getAssignableUsers, getStaff, getTasks } from "@/lib/data";
 import { calculateKpi } from "@/lib/kpi";
 
 function csvCell(value: string | number): string {
@@ -16,8 +16,12 @@ export async function GET() {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const [staff, tasks] = await Promise.all([
-    getStaff(user),
+  const [members, tasks] = await Promise.all([
+    user.role === "HOD"
+      ? getAssignableUsers(user)
+      : getStaff(user).then((rows) =>
+          rows.map((row) => ({ ...row, role: "STAFF" as const })),
+        ),
     getTasks(user),
   ]);
 
@@ -31,6 +35,7 @@ export async function GET() {
   const header = [
     "Nama",
     "Email",
+    "Role",
     "Departemen",
     "Total Tugas",
     "Approved",
@@ -40,7 +45,7 @@ export async function GET() {
     "Skor Akhir KPI",
   ];
 
-  const rows = staff.map((member) => {
+  const rows = members.map((member) => {
     const memberTasks = tasksByStaff.get(member.id) ?? [];
     const kpi = calculateKpi(
       memberTasks.map((task) => ({
@@ -53,6 +58,7 @@ export async function GET() {
     return [
       member.name,
       member.email,
+      member.role === "SPV" ? "SPV" : "STAFF",
       member.departmentName ?? "-",
       kpi.totalTasks,
       kpi.approvedTasks,

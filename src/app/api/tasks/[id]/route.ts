@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import type { TaskStatus } from "@/lib/constants";
@@ -55,7 +55,7 @@ export async function PATCH(
   if (action === "update") {
     if (task.assigneeId !== user.id) {
       return NextResponse.json(
-        { error: "Hanya staff pemilik tugas yang dapat memperbarui tugas ini." },
+        { error: "Hanya pemilik tugas yang dapat memperbarui laporan ini." },
         { status: 403 },
       );
     }
@@ -115,6 +115,26 @@ export async function PATCH(
     if (user.role !== "HOD" && user.role !== "SPV") {
       return NextResponse.json(
         { error: "Hanya SPV atau HOD yang dapat memvalidasi tugas." },
+        { status: 403 },
+      );
+    }
+
+    if (task.assigneeId === user.id) {
+      return NextResponse.json(
+        { error: "Anda tidak dapat me-review tugas milik sendiri." },
+        { status: 403 },
+      );
+    }
+
+    const [assignee] = await db
+      .select({ role: users.role })
+      .from(users)
+      .where(eq(users.id, task.assigneeId))
+      .limit(1);
+
+    if (assignee?.role === "SPV" && user.role !== "HOD") {
+      return NextResponse.json(
+        { error: "Tugas supervisor hanya dapat divalidasi oleh HOD." },
         { status: 403 },
       );
     }

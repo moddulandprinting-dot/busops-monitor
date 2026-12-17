@@ -73,32 +73,48 @@ export async function GET() {
   }
 
   const today = todayString();
-  const isManager = user.role === "HOD" || user.role === "SPV";
-
-  let scopeCondition: SQL | undefined;
-  if (isManager) {
-    const departmentIds = await getScopedDepartmentIds(user);
-    if (departmentIds.length === 0) {
-      return NextResponse.json({ count: 0, items: [] });
-    }
-    scopeCondition = inArray(tasks.departmentId, departmentIds);
-  } else {
-    scopeCondition = eq(tasks.assigneeId, user.id);
-  }
 
   const isOverdue = and(
     lt(tasks.dueDate, today),
     ne(tasks.status, "approved"),
   );
 
-  const relevantCondition = isManager
-    ? or(eq(tasks.status, "submitted"), isOverdue)
-    : or(
-        inArray(tasks.status, ["todo", "in_progress", "revision"]),
-        isOverdue,
-      );
+  const personalCondition = or(
+    inArray(tasks.status, ["todo", "in_progress", "revision"]),
+    isOverdue,
+  );
 
-  const conditions = and(scopeCondition, relevantCondition);
+  let conditions: SQL | undefined;
+
+  if (user.role === "HOD") {
+    const departmentIds = await getScopedDepartmentIds(user);
+    if (departmentIds.length === 0) {
+      return NextResponse.json({ count: 0, items: [] });
+    }
+    conditions = and(
+      inArray(tasks.departmentId, departmentIds),
+      or(eq(tasks.status, "submitted"), isOverdue),
+    );
+  } else if (user.role === "SPV") {
+    const departmentIds = await getScopedDepartmentIds(user);
+
+    // Tugas personal SPV dari HOD (baru ditugaskan / revisi / overdue).
+    const ownTasks = and(eq(tasks.assigneeId, user.id), personalCondition);
+
+    // Tugas tim staff pada departemen yang dikelola SPV.
+    const teamTasks =
+      departmentIds.length > 0
+        ? and(
+            inArray(tasks.departmentId, departmentIds),
+            ne(tasks.assigneeId, user.id),
+            or(eq(tasks.status, "submitted"), isOverdue),
+          )
+        : undefined;
+
+    conditions = teamTasks ? or(ownTasks, teamTasks) : ownTasks;
+  } else {
+    conditions = and(eq(tasks.assigneeId, user.id), personalCondition);
+  }
 
   const [rows, countRows] = await Promise.all([
     db
@@ -109,6 +125,7 @@ export async function GET() {
         dueDate: tasks.dueDate,
         week: tasks.week,
         dayOfWeek: tasks.dayOfWeek,
+        assigneeId: tasks.assigneeId,
         assigneeName: users.name,
         departmentName: departments.name,
       })
@@ -125,19 +142,24 @@ export async function GET() {
   ]);
 
   const items: NotificationItem[] = rows.map((row) => {
+    const isOwnTask = row.assigneeId === user.id;
     const overdue = row.dueDate < today && row.status !== "approved";
 
     let reason: NotificationReason;
-    if (isManager) {
-      reason = row.status === "submitted" ? "submitted" : "overdue";
-    } else if (row.status === "revision") {
-      reason = "revision";
-    } else if (overdue) {
-      reason = "overdue";
-    } else if (row.status === "in_progress") {
-      reason = "in_progress";
+    if (isOwnTask) {
+      if (row.status === "revision") {
+        reason = "revision";
+      } else if (overdue) {
+        reason = "overdue";
+      } else if (row.status === "in_progress") {
+        reason = "in_progress";
+      } else {
+        reason = "todo";
+      }
+    } else if (row.status === "submitted") {
+      reason = "submitted";
     } else {
-      reason = "todo";
+      reason = "overdue";
     }
 
     return {
