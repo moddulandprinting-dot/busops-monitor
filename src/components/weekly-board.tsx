@@ -42,6 +42,7 @@ type BoardTask = {
   priority: TaskPriority;
   assigneeId: number;
   assigneeName: string;
+  creatorId: number;
   departmentId: number;
   departmentName: string;
   week: number;
@@ -101,6 +102,7 @@ function AddTaskForm({
   dayOfWeek,
   staff,
   targetStaffId,
+  lockAssignee,
   onCancel,
   onSaved,
 }: {
@@ -109,6 +111,7 @@ function AddTaskForm({
   dayOfWeek: number;
   staff: Staff[];
   targetStaffId: number;
+  lockAssignee: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -121,6 +124,9 @@ function AddTaskForm({
 
   const supervisors = staff.filter((member) => member.role === "SPV");
   const teamStaff = staff.filter((member) => member.role !== "SPV");
+  const selectedMember =
+    staff.find((member) => member.id === assigneeId) ??
+    staff.find((member) => member.id === targetStaffId);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,13 +170,17 @@ function AddTaskForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="add-assignee" className="field-label">
-            Staff
+            PIC
           </label>
           <select
             id="add-assignee"
             value={assigneeId}
             onChange={(event) => setAssigneeId(Number(event.target.value))}
-            className="select"
+            disabled={lockAssignee}
+            className={cn(
+              "select",
+              lockAssignee && "cursor-not-allowed bg-slate-100 text-ink-500",
+            )}
           >
             {supervisors.length > 0 ? (
               <optgroup label="Supervisor (SPV)">
@@ -193,6 +203,26 @@ function AddTaskForm({
               </optgroup>
             ) : null}
           </select>
+          {lockAssignee ? (
+            <p className="mt-1 text-[10px] text-ink-400">
+              Terkunci ke akun Anda untuk tugas mandiri.
+            </p>
+          ) : null}
+        </div>
+        <div>
+          <label htmlFor="add-department" className="field-label">
+            Departemen
+          </label>
+          <input
+            id="add-department"
+            value={selectedMember?.departmentName ?? "-"}
+            readOnly
+            disabled
+            className="input cursor-not-allowed bg-slate-100 text-ink-500"
+          />
+          <p className="mt-1 text-[10px] text-ink-400">
+            Otomatis mengikuti departemen PIC.
+          </p>
         </div>
         <div>
           <label htmlFor="add-priority" className="field-label">
@@ -328,6 +358,11 @@ function TaskDetail({
       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={task.status} />
+          {task.creatorId === task.assigneeId ? (
+            <span className="pill bg-brand-50 text-brand-700 ring-brand-200">
+              Mandiri
+            </span>
+          ) : null}
           <span className="pill bg-white text-ink-600 ring-slate-200">
             {task.priority === "high"
               ? "Prioritas tinggi"
@@ -696,7 +731,7 @@ export function WeeklyBoard({
                                 <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink-800">
                                   {task.title}
                                 </p>
-                                <div className="mt-1.5 flex items-center gap-1.5">
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                   <span
                                     className={cn(
                                       "h-1.5 w-1.5 shrink-0 rounded-full",
@@ -706,6 +741,11 @@ export function WeeklyBoard({
                                   <span className="text-[9px] font-medium text-ink-400">
                                     {TASK_STATUS_LABELS[task.status]}
                                   </span>
+                                  {task.creatorId === task.assigneeId ? (
+                                    <span className="rounded bg-brand-50 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wide text-brand-600">
+                                      Mandiri
+                                    </span>
+                                  ) : null}
                                   {task.priority === "high" ? (
                                     <span className="ml-auto rounded bg-rose-50 px-1 py-0.5 text-[8px] font-bold uppercase text-rose-600">
                                       High
@@ -715,7 +755,9 @@ export function WeeklyBoard({
                               </button>
                             ))}
 
-                            {canManage && member.id !== user.id ? (
+                            {(member.id === user.id
+                              ? user.role === "STAFF" || user.role === "SPV"
+                              : canManage) ? (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -777,6 +819,9 @@ export function WeeklyBoard({
             dayOfWeek={addTarget.day}
             staff={staff}
             targetStaffId={addTarget.staffId}
+            lockAssignee={
+              user.role === "STAFF" && addTarget.staffId === user.id
+            }
             onCancel={() => setAddTarget(null)}
             onSaved={refreshAndClose}
           />

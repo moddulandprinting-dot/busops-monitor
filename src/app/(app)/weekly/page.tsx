@@ -47,6 +47,7 @@ export default async function WeeklyPage({
     priority: task.priority,
     assigneeId: task.assigneeId,
     assigneeName: task.assigneeName,
+    creatorId: task.creatorId,
     departmentId: task.departmentId,
     departmentName: task.departmentName,
     week: task.week,

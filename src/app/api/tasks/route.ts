@@ -14,13 +14,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sesi tidak valid." }, { status: 401 });
   }
 
-  if (user.role !== "HOD" && user.role !== "SPV") {
-    return NextResponse.json(
-      { error: "Hanya SPV atau HOD yang dapat menambah tugas." },
-      { status: 403 },
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -55,6 +48,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const isSelfAssignment = assigneeId === user.id;
+
+  // STAFF hanya boleh membuat tugas mandiri untuk dirinya sendiri.
+  if (user.role === "STAFF" && !isSelfAssignment) {
+    return NextResponse.json(
+      { error: "Staff hanya dapat menambahkan tugas untuk dirinya sendiri." },
+      { status: 403 },
+    );
+  }
+
   if (!title || title.length > 160) {
     return NextResponse.json(
       { error: "Judul tugas wajib diisi (maksimal 160 karakter)." },
@@ -69,7 +72,15 @@ export async function POST(request: Request) {
     : "medium";
 
   // HOD boleh menugaskan ke SPV maupun STAFF. SPV hanya boleh menugaskan
-  // ke STAFF pada departemen yang dikelolanya.
+  // ke STAFF pada departemen yang dikelolanya, atau ke dirinya sendiri untuk
+  // tugas mandiri. STAFF hanya boleh menugaskan ke dirinya sendiri.
+  const assigneeRoleCondition =
+    user.role === "HOD"
+      ? inArray(users.role, ["SPV", "STAFF"])
+      : user.role === "SPV" && isSelfAssignment
+        ? eq(users.role, "SPV")
+        : eq(users.role, "STAFF");
+
   const [assignee] = await db
     .select({
       id: users.id,
@@ -78,14 +89,7 @@ export async function POST(request: Request) {
       isActive: users.isActive,
     })
     .from(users)
-    .where(
-      and(
-        eq(users.id, assigneeId),
-        user.role === "HOD"
-          ? inArray(users.role, ["SPV", "STAFF"])
-          : eq(users.role, "STAFF"),
-      ),
-    )
+    .where(and(eq(users.id, assigneeId), assigneeRoleCondition))
     .limit(1);
 
   if (!assignee || !assignee.isActive) {
@@ -114,7 +118,17 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!(await canManageDepartment(user, departmentId))) {
+  // Tugas mandiri STAFF wajib berada pada departemen miliknya sendiri.
+  if (user.role === "STAFF" && departmentId !== user.departmentId) {
+    return NextResponse.json(
+      { error: "Tugas mandiri harus berada pada departemen Anda sendiri." },
+      { status: 403 },
+    );
+  }
+
+  // Pembuatan tugas mandiri (untuk diri sendiri) tidak memerlukan hak kelola
+  // departemen; STAFF dan SPV diizinkan membuat tugas untuk dirinya sendiri.
+  if (!isSelfAssignment && !(await canManageDepartment(user, departmentId))) {
     return NextResponse.json(
       { error: "Anda tidak memiliki akses ke departemen penerima tugas." },
       { status: 403 },
