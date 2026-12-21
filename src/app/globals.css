@@ -43,7 +43,7 @@ body {
   }
 
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus:ring-brand-100;
+    @apply btn bg-aei-teal text-white shadow-sm hover:brightness-95 focus:ring-brand-100;
   }
 
   .btn-secondary {

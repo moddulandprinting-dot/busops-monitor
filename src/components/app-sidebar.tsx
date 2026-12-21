@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  Building2,
   CalendarDays,
   ChevronRight,
   ClipboardList,
@@ -43,8 +44,14 @@ const navItems = [
     managerOnly: false,
   },
   {
+    href: "/kpi-department",
+    label: "KPI Department",
+    icon: Building2,
+    managerOnly: false,
+  },
+  {
     href: "/kpi",
-    label: "Monitoring KPI",
+    label: "KPI Individual",
     icon: BarChart3,
     managerOnly: false,
   },

@@ -1,107 +1,70 @@
 import {
-  BadgeCheck,
   BarChart3,
-  Clock3,
+  CalendarDays,
+  CheckCircle2,
   Download,
   Gauge,
   Info,
-  Target,
-  TrendingUp,
-  Trophy,
+  Link2,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 
+import { KpiEntryButton } from "@/components/kpi-entry-button";
 import { PageHeader } from "@/components/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { KpiStatusBadge } from "@/components/ui/kpi-status-badge";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth";
 import {
-  COMPLETION_WEIGHTS,
-  TASK_STATUS_LABELS,
-  type TaskStatus,
+  KPI_ROLE_GROUP_LABELS,
+  ROLE_LABELS,
 } from "@/lib/constants";
-import { getAssignableUsers, getStaff, getTasks } from "@/lib/data";
-import { calculateKpi } from "@/lib/kpi";
+import {
+  canInputIndividualKpi,
+  formatPeriodLabel,
+  getScopedIndividualScorecards,
+  normalizePeriodMonth,
+  type IndividualRoleFilter,
+} from "@/lib/kpi-data";
 import { cn, initials } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-function kpiTone(score: number) {
-  if (score >= 80)
-    return {
-      text: "text-emerald-600",
-      bg: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-      bar: "bg-emerald-500",
-    };
-  if (score >= 60)
-    return {
-      text: "text-amber-600",
-      bg: "bg-amber-50 text-amber-700 ring-amber-200",
-      bar: "bg-amber-500",
-    };
-  return {
-    text: "text-rose-600",
-    bg: "bg-rose-50 text-rose-700 ring-rose-200",
-    bar: "bg-rose-500",
-  };
+function first(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
-const formulaStatuses: TaskStatus[] = [
-  "approved",
-  "submitted",
-  "in_progress",
-  "todo",
-];
+function formatNumber(value: number | null, digits = 2): string {
+  if (value === null) return "—";
+  if (Number.isInteger(value)) return String(value);
+  return value.toLocaleString("id-ID", { maximumFractionDigits: digits });
+}
 
-export default async function KpiPage({
+function scoreTone(score: number) {
+  if (score >= 80) return { text: "text-emerald-600", bar: "bg-emerald-500" };
+  if (score >= 60) return { text: "text-amber-600", bar: "bg-amber-500" };
+  return { text: "text-rose-600", bar: "bg-rose-500" };
+}
+
+export default async function KpiIndividualPage({
   searchParams,
 }: {
-  searchParams: { role?: string | string[] };
+  searchParams?: {
+    month?: string | string[];
+    role?: string | string[];
+  };
 }) {
   const user = await requireUser();
-
-  const roleParam = Array.isArray(searchParams.role)
-    ? searchParams.role[0]
-    : searchParams.role;
-  const roleFilter: "all" | "SPV" | "STAFF" =
+  const month = normalizePeriodMonth(first(searchParams?.month));
+  const roleParam = first(searchParams?.role);
+  const roleFilter: IndividualRoleFilter =
     roleParam === "SPV" || roleParam === "STAFF" ? roleParam : "all";
 
-  const [baseMembers, tasks] = await Promise.all([
-    user.role === "HOD"
-      ? getAssignableUsers(user)
-      : getStaff(user).then((members) =>
-          members.map((member) => ({ ...member, role: "STAFF" as const })),
-        ),
-    getTasks(user),
-  ]);
-
-  const members =
-    user.role === "HOD" && roleFilter !== "all"
-      ? baseMembers.filter((member) => member.role === roleFilter)
-      : baseMembers;
-
-  const tasksByStaff = new Map<number, typeof tasks>();
-  for (const task of tasks) {
-    const list = tasksByStaff.get(task.assigneeId) ?? [];
-    list.push(task);
-    tasksByStaff.set(task.assigneeId, list);
-  }
-
-  const rows = members
-    .map((member) => {
-      const memberTasks = tasksByStaff.get(member.id) ?? [];
-      const kpi = calculateKpi(
-        memberTasks.map((task) => ({
-          status: task.status,
-          onTime: task.onTime,
-          qualityScore: task.qualityScore,
-        })),
-      );
-      return { ...member, kpi };
-    })
-    .sort((a, b) => b.kpi.finalScore - a.kpi.finalScore);
+  const { scorecards, managedDepartmentIds } =
+    await getScopedIndividualScorecards(user, month, roleFilter);
 
   const average = (values: number[]) =>
     values.length === 0
@@ -111,20 +74,45 @@ export default async function KpiPage({
             10,
         ) / 10;
 
-  const averageKpi = average(rows.map((row) => row.kpi.finalScore));
-  const averageOnTime = average(rows.map((row) => row.kpi.onTimeRate));
-  const averageQuality = average(rows.map((row) => row.kpi.qualityScore));
-  const reviewedTasks = rows.reduce(
-    (total, row) => total + row.kpi.reviewedTasks,
+  const scoredCards = scorecards.filter(
+    (scorecard) => scorecard.definitions.length > 0,
+  );
+  const averageWeighted = average(
+    scoredCards.map((scorecard) => scorecard.summary.weightedScore),
+  );
+  const averageCoverage = average(
+    scoredCards
+      .filter((scorecard) => scorecard.summary.applicableWeight > 0)
+      .map((scorecard) => scorecard.summary.coverage),
+  );
+  const totalOnTarget = scorecards.reduce(
+    (total, scorecard) => total + scorecard.summary.counts.onTarget,
     0,
   );
+  const totalOffTarget = scorecards.reduce(
+    (total, scorecard) => total + scorecard.summary.counts.offTarget,
+    0,
+  );
+  const totalValidated = scorecards.reduce(
+    (total, scorecard) => total + scorecard.summary.counts.validated,
+    0,
+  );
+
+  const exportRole =
+    user.role === "HOD" && roleFilter !== "all" ? `&role=${roleFilter}` : "";
+  const exportHref = `/api/kpi/individual/export?month=${month}${exportRole}`;
+
+  const roleHref = (value: IndividualRoleFilter) =>
+    value === "all"
+      ? `/kpi?month=${month}`
+      : `/kpi?month=${month}&role=${value}`;
 
   return (
     <div>
       <PageHeader
-        eyebrow="Performance Monitoring"
-        title="Monitoring KPI Individu"
-        description="Skor KPI dihitung otomatis dari penyelesaian tugas, ketepatan waktu, dan kualitas hasil kerja yang telah divalidasi SPV."
+        eyebrow="KPI Architecture v2.0 · Scorecard Individual 2027"
+        title="KPI Individual"
+        description="Scorecard KPI individual berbasis master definisi 2027 dan realisasi bulanan sesuai hierarki input Staff, SPV, dan HOD."
         action={
           <div className="flex flex-wrap items-center gap-2">
             {user.role === "HOD" ? (
@@ -138,13 +126,11 @@ export default async function KpiPage({
                 ).map((option) => (
                   <Link
                     key={option.value}
-                    href={
-                      option.value === "all" ? "/kpi" : `/kpi?role=${option.value}`
-                    }
+                    href={roleHref(option.value)}
                     className={cn(
                       "rounded-lg px-3 py-2 text-xs font-semibold transition",
                       roleFilter === option.value
-                        ? "bg-ink-950 text-white shadow-sm"
+                        ? "bg-aei-navy text-white shadow-sm"
                         : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
                     )}
                   >
@@ -153,30 +139,68 @@ export default async function KpiPage({
                 ))}
               </div>
             ) : null}
-            <a href="/api/kpi/export" className="btn-primary">
+            <a href={exportHref} className="btn-primary">
               <Download className="h-4 w-4" />
-              Ekspor Rapor CSV
+              Ekspor CSV
             </a>
           </div>
         }
       />
 
+      <section className="card mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <form
+          action="/kpi"
+          method="get"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {user.role === "HOD" && roleFilter !== "all" ? (
+            <input type="hidden" name="role" value={roleFilter} />
+          ) : null}
+          <div className="relative">
+            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input
+              type="month"
+              name="month"
+              defaultValue={month}
+              aria-label="Filter bulan KPI Individual"
+              className="input w-[168px] pl-9"
+            />
+          </div>
+          <button type="submit" className="btn-secondary px-3.5">
+            Terapkan Bulan
+          </button>
+          <span className="pill bg-aei-navy text-white ring-aei-navy">
+            {formatPeriodLabel(month)}
+          </span>
+        </form>
+        <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-ink-400 sm:max-w-md">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Scorecard v2.0: HIGHER_BETTER, LOWER_BETTER, BINARY_ZERO, GT_95. N/A
+          beralasan dikeluarkan dari pembagi bobot; EMPTY tidak diberi skor 0.
+        </p>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card p-5">
+        <div className="card relative overflow-hidden p-5">
+          <div className="absolute inset-x-0 top-0 h-1 bg-aei-teal" />
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-semibold text-ink-400">Rata-rata KPI</p>
-              <p className="mt-2 text-2xl font-bold text-ink-950">
-                {averageKpi.toFixed(1)}
-                <span className="ml-1 text-xs font-medium text-ink-400">/100</span>
+              <p className="text-xs font-semibold text-ink-400">
+                Rata-rata Weighted Score
+              </p>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-aei-navy">
+                {averageWeighted.toFixed(1)}
+                <span className="ml-1 text-xs font-medium text-ink-400">
+                  / 100
+                </span>
               </p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F4] text-aei-teal ring-1 ring-inset ring-[#BFE3E4]">
               <Gauge className="h-5 w-5" />
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Rata-rata skor akhir seluruh anggota
+            Rata-rata scorecard individu dalam scope Anda
           </p>
         </div>
 
@@ -186,16 +210,16 @@ export default async function KpiPage({
               <p className="text-xs font-semibold text-ink-400">
                 Anggota Termonitor
               </p>
-              <p className="mt-2 text-2xl font-bold text-ink-950">
-                {members.length}
+              <p className="mt-2 text-2xl font-bold tracking-tight text-aei-navy">
+                {scorecards.length}
               </p>
             </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-aei-navy ring-1 ring-inset ring-slate-200">
               <Users className="h-5 w-5" />
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Sesuai cakupan departemen Anda
+            Sesuai cakupan role dan departemen Anda
           </p>
         </div>
 
@@ -203,19 +227,21 @@ export default async function KpiPage({
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold text-ink-400">
-                Rata-rata On-Time
+                KPI On Target
               </p>
-              <p className="mt-2 text-2xl font-bold text-ink-950">
-                {averageOnTime.toFixed(1)}
-                <span className="ml-0.5 text-sm">%</span>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">
+                {totalOnTarget}
+                <span className="ml-1 text-xs font-medium text-ink-400">
+                  / {totalValidated} tervalidasi
+                </span>
               </p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100">
-              <Clock3 className="h-5 w-5" />
+              <CheckCircle2 className="h-5 w-5" />
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Berdasarkan tugas yang sudah direview
+            {totalOffTarget} KPI off-target dalam scope
           </p>
         </div>
 
@@ -223,266 +249,316 @@ export default async function KpiPage({
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold text-ink-400">
-                Tugas Tereview
+                Rata-rata Coverage Validasi
               </p>
-              <p className="mt-2 text-2xl font-bold text-ink-950">
-                {reviewedTasks}
+              <p className="mt-2 text-2xl font-bold tracking-tight text-aei-navy">
+                {averageCoverage.toFixed(1)}
+                <span className="ml-0.5 text-sm">%</span>
               </p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100">
-              <BadgeCheck className="h-5 w-5" />
+              <ShieldCheck className="h-5 w-5" />
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Approved + revisi dengan nilai kualitas
+            Bobot tervalidasi ÷ bobot KPI applicable
           </p>
+          <Progress
+            value={averageCoverage}
+            className="mt-2 h-1.5"
+            barClassName="bg-aei-teal"
+          />
         </div>
       </div>
 
-      <section className="card mt-5 overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-ink-400" />
-            <h2 className="text-sm font-bold text-ink-900">KPI per Anggota</h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-ink-500">
-              {rows.length}
-            </span>
-          </div>
-          <p className="flex items-center gap-1.5 text-[10px] font-medium text-ink-400">
-            <Info className="h-3.5 w-3.5" />
-            Skor dihitung dari seluruh tugas dalam scope Anda
-          </p>
-        </div>
+      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#BFE3E4] bg-[#F1F9F9] p-4 text-xs leading-relaxed text-ink-600">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-aei-teal" />
+        <p>
+          {user.role === "HOD"
+            ? "HOD dapat menginput realisasi KPI SPV dan melihat seluruh scorecard Staff. Realisasi KPI Staff diinput oleh SPV."
+            : user.role === "SPV"
+              ? "SPV dapat menginput realisasi KPI Staff pada departemen yang dikelola. KPI milik sendiri hanya dapat dilihat dan tidak dapat diinput sendiri."
+              : "Anda hanya dapat melihat KPI milik sendiri. Input realisasi dilakukan oleh SPV untuk Staff dan HOD untuk SPV."}
+        </p>
+      </div>
 
-        {rows.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px]">
-              <thead className="border-b border-slate-100 bg-slate-50/60">
-                <tr>
-                  <th className="table-head w-12">Rank</th>
-                  <th className="table-head">Anggota</th>
-                  <th className="table-head">Tugas</th>
-                  <th className="table-head w-44">Completion</th>
-                  <th className="table-head">On-Time</th>
-                  <th className="table-head">Quality</th>
-                  <th className="table-head w-48">Skor Akhir KPI</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {rows.map((row, index) => {
-                  const tone = kpiTone(row.kpi.finalScore);
-                  return (
-                    <tr key={row.id} className="hover:bg-slate-50/60">
-                      <td className="table-cell">
-                        {index === 0 ? (
-                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200">
-                            <Trophy className="h-3.5 w-3.5" />
-                          </span>
-                        ) : (
-                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-[10px] font-bold text-ink-400 ring-1 ring-inset ring-slate-200">
-                            {index + 1}
-                          </span>
-                        )}
-                      </td>
-                      <td className="table-cell">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar
-                            name={row.name}
-                            initials={initials(row.name)}
-                            size="sm"
-                          />
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <p className="text-xs font-semibold text-ink-800">
-                                {row.name}
-                              </p>
-                              <span
-                                className={cn(
-                                  "pill px-1.5 py-0.5 text-[9px]",
-                                  row.role === "SPV"
-                                    ? "bg-brand-50 text-brand-700 ring-brand-200"
-                                    : "bg-slate-50 text-slate-600 ring-slate-200",
-                                )}
-                              >
-                                {row.role === "SPV" ? "SPV" : "Staff"}
-                              </span>
-                            </div>
-                            <p className="text-[10px] text-ink-400">
-                              {row.departmentName} · {row.email}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="table-cell">
-                        <p className="text-xs font-bold text-ink-800">
-                          {row.kpi.totalTasks}
-                        </p>
-                        <p className="text-[10px] text-emerald-600">
-                          {row.kpi.approvedTasks} approved
-                        </p>
-                      </td>
-                      <td className="table-cell">
-                        <div className="flex items-center gap-2">
-                          <Progress
-                            value={row.kpi.completionRate}
-                            className="h-1.5 flex-1"
-                            barClassName="bg-brand-500"
-                          />
-                          <span className="w-10 text-right text-[11px] font-semibold text-ink-600">
-                            {row.kpi.completionRate.toFixed(0)}%
-                          </span>
-                        </div>
-                      </td>
-                      <td className="table-cell">
-                        <span className="text-xs font-semibold text-ink-700">
-                          {row.kpi.onTimeRate.toFixed(1)}%
-                        </span>
-                      </td>
-                      <td className="table-cell">
-                        <span className="text-xs font-semibold text-ink-700">
-                          {row.kpi.qualityScore.toFixed(1)}
-                        </span>
-                      </td>
-                      <td className="table-cell">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`inline-flex min-w-[48px] justify-center rounded-lg px-2 py-1 text-xs font-bold ring-1 ring-inset ${tone.bg}`}
-                          >
-                            {row.kpi.finalScore.toFixed(1)}
-                          </span>
-                          <Progress
-                            value={row.kpi.finalScore}
-                            className="h-1.5 flex-1"
-                            barClassName={tone.bar}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="p-5">
-            <EmptyState
-              icon={Users}
-              title="Belum ada anggota untuk dinilai"
-              description="Mulai tambahkan anggota tim di menu Manajemen User. KPI akan muncul setelah anggota dan tugas tersedia."
-            />
-          </div>
-        )}
-      </section>
+      {scorecards.length > 0 ? (
+        <div className="mt-5 space-y-5">
+          {scorecards.map((scorecard) => {
+            const target = scorecard.user;
+            const { summary } = scorecard;
+            const canEdit = canInputIndividualKpi(
+              user,
+              target,
+              managedDepartmentIds,
+            );
+            const tone = scoreTone(summary.weightedScore);
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-12">
-        <section className="card p-5 xl:col-span-8">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
-              <Target className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-bold text-ink-900">
-                Cara Perhitungan Skor
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-400">
-                Bobot final: 50% completion rate, 30% on-time delivery, dan 20%
-                quality score dari review SPV.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 rounded-xl bg-ink-950 p-4 text-white">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-400">
-              Formula
-            </p>
-            <p className="mt-2 text-sm font-semibold leading-relaxed">
-              Skor Akhir KPI ={" "}
-              <span className="text-brand-300">(50% × Completion Rate)</span> +{" "}
-              <span className="text-emerald-300">(30% × On-Time Delivery)</span>{" "}
-              + <span className="text-amber-300">(20% × Quality Score)</span>
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {formulaStatuses.map((status) => (
-              <div
-                key={status}
-                className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"
+            return (
+              <section
+                key={target.id}
+                className="card overflow-hidden"
               >
-                <p className="text-[10px] font-semibold text-ink-400">
-                  {TASK_STATUS_LABELS[status]}
-                </p>
-                <p className="mt-1 text-lg font-bold text-ink-800">
-                  {COMPLETION_WEIGHTS[status]}
-                </p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-ink-400">
-            Completion rate adalah rata-rata bobot status seluruh tugas. Status
-            revisi dihitung setara in progress. On-time dan quality hanya
-            dihitung dari tugas yang sudah direview.
-          </p>
-        </section>
-
-        <section className="card p-5 xl:col-span-4">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-500" />
-            <h2 className="text-sm font-bold text-ink-900">Peringkat Teratas</h2>
-          </div>
-          <p className="mt-1 text-xs text-ink-400">
-            Kontribusi KPI tertinggi dalam scope Anda.
-          </p>
-
-          {rows.length > 0 ? (
-            <div className="mt-5 space-y-4">
-              {rows.slice(0, 3).map((row, index) => {
-                const tone = kpiTone(row.kpi.finalScore);
-                return (
-                  <div key={row.id} className="flex items-center gap-3">
-                    <span className="w-4 text-[10px] font-bold text-ink-300">
-                      {index + 1}
-                    </span>
+                <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
                     <Avatar
-                      name={row.name}
-                      initials={initials(row.name)}
-                      size="sm"
+                      name={target.name}
+                      initials={initials(target.name)}
+                      size="md"
                     />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-xs font-semibold text-ink-800">
-                          {row.name}
-                        </p>
-                        <span className={`text-xs font-bold ${tone.text}`}>
-                          {row.kpi.finalScore.toFixed(1)}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-sm font-bold text-aei-navy">
+                          {target.name}
+                        </h2>
+                        <span
+                          className={cn(
+                            "pill px-2 py-0.5 text-[10px]",
+                            target.role === "SPV"
+                              ? "bg-[#E6F4F4] text-aei-teal ring-[#BFE3E4]"
+                              : "bg-slate-50 text-ink-600 ring-slate-200",
+                          )}
+                        >
+                          {ROLE_LABELS[target.role]}
+                        </span>
+                        <span className="pill bg-white px-2 py-0.5 text-[10px] text-ink-500 ring-slate-200">
+                          {target.roleGroup
+                            ? (KPI_ROLE_GROUP_LABELS[target.roleGroup] ??
+                              target.roleGroup)
+                            : "Grup belum terpetakan"}
                         </span>
                       </div>
+                      <p className="mt-1 text-[11px] text-ink-400">
+                        {target.scopeLabel}
+                        {target.title ? ` · ${target.title}` : ""} ·{" "}
+                        {target.email}
+                      </p>
+                      {canEdit ? (
+                        <p className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-aei-teal">
+                          <ShieldCheck className="h-3 w-3" />
+                          Anda dapat input/edit realisasi KPI anggota ini
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 lg:w-[420px]">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-ink-400">
+                        Weighted
+                      </p>
+                      <p className={cn("mt-1 text-lg font-bold", tone.text)}>
+                        {summary.weightedScore.toFixed(1)}
+                      </p>
                       <Progress
-                        value={row.kpi.finalScore}
-                        className="mt-1.5 h-1.5"
+                        value={summary.weightedScore}
+                        className="mt-1 h-1"
                         barClassName={tone.bar}
                       />
                     </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-ink-400">
+                        Coverage
+                      </p>
+                      <p className="mt-1 text-lg font-bold text-aei-navy">
+                        {summary.coverage.toFixed(0)}%
+                      </p>
+                      <p className="mt-1 text-[9px] text-ink-400">
+                        {summary.validatedWeight}/{summary.applicableWeight}{" "}
+                        bobot
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-ink-400">
+                        On / Off
+                      </p>
+                      <p className="mt-1 text-lg font-bold text-ink-800">
+                        <span className="text-emerald-600">
+                          {summary.counts.onTarget}
+                        </span>
+                        <span className="mx-1 text-ink-300">/</span>
+                        <span className="text-rose-600">
+                          {summary.counts.offTarget}
+                        </span>
+                      </p>
+                      <p className="mt-1 text-[9px] text-ink-400">
+                        {summary.counts.empty} belum diisi
+                      </p>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-5">
-              <EmptyState
-                icon={Trophy}
-                title="Belum ada peringkat"
-                description="Peringkat KPI akan tampil setelah ada anggota tim dengan tugas yang dinilai."
-              />
-            </div>
-          )}
+                </div>
 
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[10px] leading-relaxed text-ink-500">
-            <Info className="h-4 w-4 shrink-0 text-ink-400" />
-            Skor ≥ 80 sangat baik, 60–79 cukup, dan &lt; 60 perlu perhatian.
-          </div>
-        </section>
-      </div>
+                {scorecard.definitions.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1080px]">
+                      <thead className="border-b border-slate-100 bg-slate-50/60">
+                        <tr>
+                          <th className="table-head w-64">KPI Individual</th>
+                          <th className="table-head">Target</th>
+                          <th className="table-head">Bobot</th>
+                          <th className="table-head">Realisasi</th>
+                          <th className="table-head">Skor</th>
+                          <th className="table-head">Status</th>
+                          <th className="table-head">Bukti & Catatan</th>
+                          {canEdit ? (
+                            <th className="table-head text-right">Aksi</th>
+                          ) : null}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {summary.items.map((item) => (
+                          <tr
+                            key={item.definition.id}
+                            className="hover:bg-slate-50/60"
+                          >
+                            <td className="table-cell max-w-[300px]">
+                              <p className="text-xs font-bold text-ink-800">
+                                {item.definition.name}
+                              </p>
+                              <p className="mt-1 text-[10px] text-ink-400">
+                                {item.definition.pilar ?? "Tanpa Pilar"} ·{" "}
+                                {item.definition.department ?? "-"}
+                              </p>
+                            </td>
+                            <td className="table-cell">
+                              <p className="text-xs font-semibold text-ink-700">
+                                {item.definition.targetText}
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-ink-400">
+                                Nilai acuan: {formatNumber(item.targetValue)}
+                              </p>
+                            </td>
+                            <td className="table-cell">
+                              <span className="inline-flex rounded-lg bg-aei-navy px-2 py-1 text-[10px] font-bold text-white">
+                                {item.weight}%
+                              </span>
+                            </td>
+                            <td className="table-cell">
+                              {item.status === "NA" ? (
+                                <div>
+                                  <p className="text-xs font-bold text-amber-700">
+                                    N/A
+                                  </p>
+                                  {item.naReason ? (
+                                    <p className="mt-0.5 max-w-[180px] text-[10px] leading-relaxed text-ink-400">
+                                      {item.naReason}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              ) : item.actualValue !== null ? (
+                                <p className="text-xs font-bold text-ink-800">
+                                  {formatNumber(item.actualValue)}
+                                </p>
+                              ) : (
+                                <span className="text-xs text-ink-300">—</span>
+                              )}
+                            </td>
+                            <td className="table-cell">
+                              {item.score !== null ? (
+                                <span
+                                  className={cn(
+                                    "inline-flex min-w-[48px] justify-center rounded-lg px-2 py-1 text-xs font-bold ring-1 ring-inset",
+                                    item.status === "ON_TARGET"
+                                      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                                      : "bg-rose-50 text-rose-700 ring-rose-200",
+                                  )}
+                                >
+                                  {item.score.toFixed(1)}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-ink-300">—</span>
+                              )}
+                            </td>
+                            <td className="table-cell">
+                              <KpiStatusBadge status={item.status} />
+                            </td>
+                            <td className="table-cell max-w-[220px]">
+                              {item.evidenceNote || item.evidenceUrl ? (
+                                <div className="space-y-1">
+                                  {item.evidenceNote ? (
+                                    <p className="line-clamp-2 text-[10px] leading-relaxed text-ink-500">
+                                      {item.evidenceNote}
+                                    </p>
+                                  ) : null}
+                                  {item.evidenceUrl ? (
+                                    <a
+                                      href={item.evidenceUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-aei-teal hover:underline"
+                                    >
+                                      <Link2 className="h-3 w-3" />
+                                      Bukti pendukung
+                                    </a>
+                                  ) : null}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-ink-300">
+                                  —
+                                </span>
+                              )}
+                            </td>
+                            {canEdit ? (
+                              <td className="table-cell text-right">
+                                <KpiEntryButton
+                                  definition={{
+                                    id: item.definition.id,
+                                    name: item.definition.name,
+                                    targetText: item.definition.targetText,
+                                    targetValue: item.targetValue,
+                                    scoringType: item.definition.scoringType,
+                                    weight: item.weight,
+                                    pilar: item.definition.pilar,
+                                    department: item.definition.department,
+                                  }}
+                                  entry={
+                                    item.entry
+                                      ? {
+                                          actualValue: item.actualValue,
+                                          status: item.status,
+                                          naReason: item.naReason,
+                                          evidenceNote: item.evidenceNote,
+                                          evidenceUrl: item.evidenceUrl,
+                                        }
+                                      : null
+                                  }
+                                  periodMonth={month}
+                                  userId={target.id}
+                                  targetName={target.name}
+                                />
+                              </td>
+                            ) : null}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-5">
+                    <EmptyState
+                      icon={BarChart3}
+                      title="Belum ada definisi KPI untuk grup posisi ini"
+                      description={
+                        target.roleGroup
+                          ? `Role group ${KPI_ROLE_GROUP_LABELS[target.roleGroup] ?? target.roleGroup} belum memiliki master KPI. Jalankan POST /api/kpi-master/seed.`
+                          : "Departemen user belum dapat dipetakan ke role group KPI. Periksa departemen user."
+                      }
+                    />
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="card mt-5 p-5">
+          <EmptyState
+            icon={Users}
+            title="Belum ada anggota dalam scope KPI Individual"
+            description="Pastikan user aktif dan terpetakan ke departemen untuk menampilkan scorecard KPI."
+          />
+        </div>
+      )}
     </div>
   );
 }

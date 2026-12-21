@@ -7,6 +7,59 @@ export const ROLE_LABELS: Record<Role, string> = {
   STAFF: "Staff",
 };
 
+export const KPI_SCOPES = ["DEPARTMENT", "INDIVIDUAL"] as const;
+export type KpiScope = (typeof KPI_SCOPES)[number];
+
+export const KPI_SCORING_TYPES = [
+  "HIGHER_BETTER",
+  "LOWER_BETTER",
+  "BINARY_ZERO",
+  "GT_95",
+] as const;
+export type KpiScoringType = (typeof KPI_SCORING_TYPES)[number];
+
+export const KPI_ENTRY_STATUSES = [
+  "ON_TARGET",
+  "OFF_TARGET",
+  "PENDING_REVIEW",
+  "EMPTY",
+  "NA",
+] as const;
+export type KpiEntryStatus = (typeof KPI_ENTRY_STATUSES)[number];
+
+export const KPI_ENTRY_STATUS_LABELS: Record<KpiEntryStatus, string> = {
+  ON_TARGET: "On Target",
+  OFF_TARGET: "Off Target",
+  PENDING_REVIEW: "Menunggu Review",
+  EMPTY: "Belum Diisi",
+  NA: "N/A",
+};
+
+export const KPI_SCORING_TYPE_LABELS: Record<KpiScoringType, string> = {
+  HIGHER_BETTER: "Semakin tinggi semakin baik",
+  LOWER_BETTER: "Semakin rendah semakin baik",
+  BINARY_ZERO: "Nol = 100%, selain nol = 0%",
+  GT_95: "Harus di atas 95%",
+};
+
+export const KPI_ROLE_GROUP_LABELS: Record<string, string> = {
+  DEPT: "KPI Department",
+  SPV_FINANCE: "SPV Finance, Tax & Accounting",
+  SPV_WAREHOUSE: "SPV Warehouse",
+  STAFF_ACCOUNTING: "Staff Accounting",
+  STAFF_FINANCE: "Staff Finance",
+  STAFF_TAX: "Staff Tax",
+  STAFF_WAREHOUSE: "Staff Warehouse",
+};
+
+export const KPI_PILARS = [
+  "Kontrol & Standarisasi Mutu",
+  "Penambahan Outlet",
+  "Kepuasan Pelanggan",
+] as const;
+
+export const DEFAULT_KPI_PERIOD = "2027-01";
+
 export const TASK_STATUSES = [
   "todo",
   "in_progress",

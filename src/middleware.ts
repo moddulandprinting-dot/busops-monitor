@@ -22,5 +22,11 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // API seed/health dan /login sengaja tidak masuk matcher agar tidak terblokir.
-  matcher: ["/dashboard/:path*", "/weekly/:path*", "/tasks/:path*", "/kpi/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/weekly/:path*",
+    "/tasks/:path*",
+    "/kpi/:path*",
+    "/kpi-department/:path*",
+  ],
 };

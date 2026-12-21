@@ -36,10 +36,12 @@ const config: Config = {
           950: "#083344",
         },
         aei: {
-          teal: "#00A8B5",
-          navy: "#17113B",
+          teal: "#008B91",
+          navy: "#14243B",
           mint: "#E6F7F8",
         },
+        navy: "#14243B",
+        teal: "#008B91",
       },
       boxShadow: {
         card: "0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.04)",

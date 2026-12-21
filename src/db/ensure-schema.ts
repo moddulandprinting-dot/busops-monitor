@@ -28,6 +28,23 @@ const statements = [
     department_id integer NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
     CONSTRAINT spv_departments_spv_department_unique UNIQUE (spv_id, department_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS kpi_definitions (
+    id serial PRIMARY KEY,
+    scope text NOT NULL,
+    role_group text NOT NULL,
+    pilar text,
+    department text,
+    name text NOT NULL,
+    target_text text NOT NULL,
+    target_value numeric(14, 2) NOT NULL,
+    scoring_type text NOT NULL,
+    weight numeric(6, 2) NOT NULL,
+    sort_order integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT kpi_definitions_scope_group_name_unique UNIQUE (scope, role_group, name)
+  )`,
+  `CREATE INDEX IF NOT EXISTS kpi_definitions_scope_idx ON kpi_definitions (scope)`,
+  `CREATE INDEX IF NOT EXISTS kpi_definitions_group_idx ON kpi_definitions (role_group)`,
   `CREATE TABLE IF NOT EXISTS tasks (
     id serial PRIMARY KEY,
     title text NOT NULL,
@@ -48,13 +65,33 @@ const statements = [
     quality_score integer,
     on_time boolean,
     feedback text,
+    kpi_definition_id integer REFERENCES kpi_definitions(id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS kpi_definition_id integer REFERENCES kpi_definitions(id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS tasks_assignee_idx ON tasks (assignee_id)`,
   `CREATE INDEX IF NOT EXISTS tasks_department_idx ON tasks (department_id)`,
   `CREATE INDEX IF NOT EXISTS tasks_week_idx ON tasks (week)`,
   `CREATE INDEX IF NOT EXISTS tasks_status_idx ON tasks (status)`,
+  `CREATE INDEX IF NOT EXISTS tasks_kpi_definition_idx ON tasks (kpi_definition_id)`,
+  `CREATE TABLE IF NOT EXISTS kpi_entries (
+    id serial PRIMARY KEY,
+    kpi_definition_id integer NOT NULL REFERENCES kpi_definitions(id) ON DELETE CASCADE,
+    period_month text NOT NULL,
+    user_id integer REFERENCES users(id) ON DELETE CASCADE,
+    actual_value numeric(14, 2),
+    score numeric(6, 2),
+    status text NOT NULL DEFAULT 'EMPTY',
+    na_reason text,
+    evidence_note text,
+    evidence_url text,
+    input_by_id integer NOT NULL REFERENCES users(id),
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS kpi_entries_definition_idx ON kpi_entries (kpi_definition_id)`,
+  `CREATE INDEX IF NOT EXISTS kpi_entries_period_idx ON kpi_entries (period_month)`,
+  `CREATE INDEX IF NOT EXISTS kpi_entries_user_idx ON kpi_entries (user_id)`,
 ];
 
 export async function ensureSchema(): Promise<void> {

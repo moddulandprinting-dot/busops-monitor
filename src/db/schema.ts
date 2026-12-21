@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgTable,
   serial,
   text,
@@ -11,6 +12,9 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type {
+  KpiEntryStatus,
+  KpiScoringType,
+  KpiScope,
   Role,
   TaskPriority,
   TaskStatus,
@@ -67,6 +71,35 @@ export const spvDepartments = pgTable(
   ],
 );
 
+export const kpiDefinitions = pgTable(
+  "kpi_definitions",
+  {
+    id: serial("id").primaryKey(),
+    scope: text("scope").$type<KpiScope>().notNull(),
+    roleGroup: text("role_group").notNull(),
+    pilar: text("pilar"),
+    department: text("department"),
+    name: text("name").notNull(),
+    targetText: text("target_text").notNull(),
+    targetValue: numeric("target_value", { precision: 14, scale: 2 }).notNull(),
+    scoringType: text("scoring_type").$type<KpiScoringType>().notNull(),
+    weight: numeric("weight", { precision: 6, scale: 2 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("kpi_definitions_scope_group_name_unique").on(
+      table.scope,
+      table.roleGroup,
+      table.name,
+    ),
+    index("kpi_definitions_scope_idx").on(table.scope),
+    index("kpi_definitions_group_idx").on(table.roleGroup),
+  ],
+);
+
 export const tasks = pgTable(
   "tasks",
   {
@@ -97,6 +130,10 @@ export const tasks = pgTable(
     qualityScore: integer("quality_score"),
     onTime: boolean("on_time"),
     feedback: text("feedback"),
+    kpiDefinitionId: integer("kpi_definition_id").references(
+      () => kpiDefinitions.id,
+      { onDelete: "set null" },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -109,6 +146,38 @@ export const tasks = pgTable(
     index("tasks_department_idx").on(table.departmentId),
     index("tasks_week_idx").on(table.week),
     index("tasks_status_idx").on(table.status),
+    index("tasks_kpi_definition_idx").on(table.kpiDefinitionId),
+  ],
+);
+
+export const kpiEntries = pgTable(
+  "kpi_entries",
+  {
+    id: serial("id").primaryKey(),
+    kpiDefinitionId: integer("kpi_definition_id")
+      .notNull()
+      .references(() => kpiDefinitions.id, { onDelete: "cascade" }),
+    periodMonth: text("period_month").notNull(),
+    userId: integer("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    actualValue: numeric("actual_value", { precision: 14, scale: 2 }),
+    score: numeric("score", { precision: 6, scale: 2 }),
+    status: text("status").$type<KpiEntryStatus>().notNull().default("EMPTY"),
+    naReason: text("na_reason"),
+    evidenceNote: text("evidence_note"),
+    evidenceUrl: text("evidence_url"),
+    inputById: integer("input_by_id")
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("kpi_entries_definition_idx").on(table.kpiDefinitionId),
+    index("kpi_entries_period_idx").on(table.periodMonth),
+    index("kpi_entries_user_idx").on(table.userId),
   ],
 );
 
@@ -116,3 +185,5 @@ export type Department = typeof departments.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
+export type KpiDefinitionRow = typeof kpiDefinitions.$inferSelect;
+export type KpiEntryRow = typeof kpiEntries.$inferSelect;
