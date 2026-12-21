@@ -1,9 +1,10 @@
 import { getCurrentUser } from "@/lib/auth";
-import { KPI_ROLE_GROUP_LABELS } from "@/lib/constants";
+import { getKpiRoleGroupLabel } from "@/lib/constants";
 import { buildCsv } from "@/lib/csv";
 import {
   getScopedIndividualScorecards,
   normalizePeriodMonth,
+  type IndividualEntityFilter,
   type IndividualRoleFilter,
 } from "@/lib/kpi-data";
 
@@ -20,11 +21,15 @@ export async function GET(request: Request) {
   const roleParam = url.searchParams.get("role");
   const roleFilter: IndividualRoleFilter =
     roleParam === "SPV" || roleParam === "STAFF" ? roleParam : "all";
+  const entityParam = url.searchParams.get("entity");
+  const entityFilter: IndividualEntityFilter =
+    entityParam === "AEI" || entityParam === "EPIC" ? entityParam : "all";
 
   const { scorecards } = await getScopedIndividualScorecards(
     user,
     month,
     roleFilter,
+    entityFilter,
   );
 
   const header = [
@@ -32,6 +37,7 @@ export async function GET(request: Request) {
     "Nama",
     "Email",
     "Role",
+    "Entitas",
     "Departemen",
     "Role Group",
     "KPI",
@@ -56,10 +62,11 @@ export async function GET(request: Request) {
           scorecard.user.name,
           scorecard.user.email,
           scorecard.user.role,
+          scorecard.user.entity ?? "",
           scorecard.user.scopeLabel,
-          KPI_ROLE_GROUP_LABELS[scorecard.user.roleGroup ?? ""] ??
-            scorecard.user.roleGroup ??
-            "",
+          scorecard.user.roleGroup
+            ? getKpiRoleGroupLabel(scorecard.user.roleGroup, scorecard.user.entity)
+            : "",
           item.definition.name,
           item.definition.pilar ?? "",
           item.definition.targetText,
@@ -80,10 +87,11 @@ export async function GET(request: Request) {
             scorecard.user.name,
             scorecard.user.email,
             scorecard.user.role,
+            scorecard.user.entity ?? "",
             scorecard.user.scopeLabel,
-            KPI_ROLE_GROUP_LABELS[scorecard.user.roleGroup ?? ""] ??
-              scorecard.user.roleGroup ??
-              "",
+            scorecard.user.roleGroup
+              ? getKpiRoleGroupLabel(scorecard.user.roleGroup, scorecard.user.entity)
+              : "",
             "Belum ada definisi KPI",
             "",
             "",

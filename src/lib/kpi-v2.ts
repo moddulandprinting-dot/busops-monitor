@@ -1,4 +1,5 @@
 import type {
+  BusinessEntity,
   KpiEntryStatus,
   KpiScoringType,
   KpiScope,
@@ -8,6 +9,7 @@ export type KpiDefinitionInput = {
   id: number;
   scope: KpiScope;
   roleGroup: string;
+  entity?: BusinessEntity | null;
   pilar: string | null;
   department: string | null;
   name: string;

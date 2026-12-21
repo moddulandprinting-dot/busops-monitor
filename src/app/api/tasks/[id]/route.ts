@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { tasks, users } from "@/db/schema";
+import { kpiDefinitions, tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import type { TaskStatus } from "@/lib/constants";
@@ -81,6 +81,13 @@ export async function PATCH(
       typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) : "";
     const evidenceUrl =
       typeof body.evidenceUrl === "string" ? body.evidenceUrl.trim() : "";
+    const kpiDefinitionIdRaw = body.kpiDefinitionId;
+    const kpiDefinitionId =
+      kpiDefinitionIdRaw === undefined
+        ? undefined
+        : kpiDefinitionIdRaw === null || kpiDefinitionIdRaw === ""
+          ? null
+          : Number(kpiDefinitionIdRaw);
 
     if (evidenceUrl && !isValidHttpUrl(evidenceUrl)) {
       return NextResponse.json(
@@ -96,12 +103,33 @@ export async function PATCH(
       );
     }
 
+    if (kpiDefinitionId !== undefined && kpiDefinitionId !== null) {
+      if (!Number.isInteger(kpiDefinitionId) || kpiDefinitionId <= 0) {
+        return NextResponse.json(
+          { error: "KPI terkait tidak valid." },
+          { status: 400 },
+        );
+      }
+      const [kpi] = await db
+        .select({ id: kpiDefinitions.id, scope: kpiDefinitions.scope })
+        .from(kpiDefinitions)
+        .where(eq(kpiDefinitions.id, kpiDefinitionId))
+        .limit(1);
+      if (!kpi || kpi.scope !== "DEPARTMENT") {
+        return NextResponse.json(
+          { error: "KPI terkait harus berupa KPI Department yang valid." },
+          { status: 400 },
+        );
+      }
+    }
+
     const [updated] = await db
       .update(tasks)
       .set({
         status,
         notes: notes || null,
         evidenceUrl: evidenceUrl || null,
+        ...(kpiDefinitionId !== undefined ? { kpiDefinitionId } : {}),
         submittedAt: status === "submitted" ? new Date() : task.submittedAt,
         updatedAt: new Date(),
       })

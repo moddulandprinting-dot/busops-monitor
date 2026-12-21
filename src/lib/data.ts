@@ -9,7 +9,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "@/db";
-import { departments, spvDepartments, tasks, users } from "@/db/schema";
+import { departments, kpiDefinitions, spvDepartments, tasks, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
 import type { Role, TaskStatus } from "@/lib/constants";
@@ -43,6 +43,8 @@ export type TaskWithPeople = {
   qualityScore: number | null;
   onTime: boolean | null;
   feedback: string | null;
+  kpiDefinitionId: number | null;
+  kpiName: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -117,12 +119,15 @@ export async function getTasks(
       qualityScore: tasks.qualityScore,
       onTime: tasks.onTime,
       feedback: tasks.feedback,
+      kpiDefinitionId: tasks.kpiDefinitionId,
+      kpiName: kpiDefinitions.name,
       createdAt: tasks.createdAt,
       updatedAt: tasks.updatedAt,
     })
     .from(tasks)
     .innerJoin(users, eq(tasks.assigneeId, users.id))
     .innerJoin(departments, eq(tasks.departmentId, departments.id))
+    .leftJoin(kpiDefinitions, eq(tasks.kpiDefinitionId, kpiDefinitions.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(tasks.dueDate), asc(tasks.id));
 

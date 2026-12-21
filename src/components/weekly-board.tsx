@@ -53,6 +53,15 @@ type BoardTask = {
   qualityScore: number | null;
   onTime: boolean | null;
   feedback: string | null;
+  kpiDefinitionId: number | null;
+  kpiName: string | null;
+};
+
+type DepartmentKpiOption = {
+  id: number;
+  name: string;
+  department: string | null;
+  pilar: string | null;
 };
 
 type Staff = {
@@ -101,6 +110,7 @@ function AddTaskForm({
   day,
   dayOfWeek,
   staff,
+  departmentKpis,
   targetStaffId,
   lockAssignee,
   onCancel,
@@ -110,6 +120,7 @@ function AddTaskForm({
   day: Day;
   dayOfWeek: number;
   staff: Staff[];
+  departmentKpis: DepartmentKpiOption[];
   targetStaffId: number;
   lockAssignee: boolean;
   onCancel: () => void;
@@ -119,6 +130,7 @@ function AddTaskForm({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [kpiDefinitionId, setKpiDefinitionId] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,6 +156,7 @@ function AddTaskForm({
           priority,
           week,
           dayOfWeek,
+          kpiDefinitionId: kpiDefinitionId || null,
         }),
       });
 
@@ -273,6 +286,31 @@ function AddTaskForm({
         />
       </div>
 
+      <div>
+        <label htmlFor="add-kpi" className="field-label">
+          KPI Department Terkait{" "}
+          <span className="font-normal text-ink-400">(opsional)</span>
+        </label>
+        <select
+          id="add-kpi"
+          value={kpiDefinitionId}
+          onChange={(event) =>
+            setKpiDefinitionId(event.target.value ? Number(event.target.value) : "")
+          }
+          className="select"
+        >
+          <option value="">Tidak ditautkan ke KPI</option>
+          {departmentKpis.map((kpi) => (
+            <option key={kpi.id} value={kpi.id}>
+              {kpi.department ? `${kpi.department} — ${kpi.name}` : kpi.name}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-[10px] text-ink-400">
+          Tautkan tugas ke salah satu KPI Department (7 KPI) untuk konteks monitoring.
+        </p>
+      </div>
+
       {error ? (
         <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -300,10 +338,12 @@ function AddTaskForm({
 function TaskDetail({
   task,
   user,
+  departmentKpis,
   onSaved,
 }: {
   task: BoardTask;
   user: { id: number; role: Role };
+  departmentKpis: DepartmentKpiOption[];
   onSaved: () => void;
 }) {
   const canEdit = task.assigneeId === user.id && task.status !== "approved";
@@ -320,6 +360,9 @@ function TaskDetail({
   );
   const [notes, setNotes] = useState(task.notes ?? "");
   const [evidenceUrl, setEvidenceUrl] = useState(task.evidenceUrl ?? "");
+  const [kpiDefinitionId, setKpiDefinitionId] = useState<number | "">(
+    task.kpiDefinitionId ?? "",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -337,6 +380,7 @@ function TaskDetail({
           status,
           notes,
           evidenceUrl,
+          kpiDefinitionId: kpiDefinitionId || null,
         }),
       });
 
@@ -378,6 +422,11 @@ function TaskDetail({
         {task.description ? (
           <p className="mt-3 text-xs leading-relaxed text-ink-500">
             {task.description}
+          </p>
+        ) : null}
+        {task.kpiName ? (
+          <p className="mt-3 inline-flex rounded-lg bg-[#E6F4F4] px-2.5 py-1 text-[10px] font-semibold text-aei-teal ring-1 ring-inset ring-[#BFE3E4]">
+            KPI Department Terkait: {task.kpiName}
           </p>
         ) : null}
       </div>
@@ -441,6 +490,30 @@ function TaskDetail({
               <option value="todo">To Do</option>
               <option value="in_progress">In Progress</option>
               <option value="submitted">Submitted</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="task-kpi" className="field-label">
+              KPI Department Terkait{" "}
+              <span className="font-normal text-ink-400">(opsional)</span>
+            </label>
+            <select
+              id="task-kpi"
+              value={kpiDefinitionId}
+              onChange={(event) =>
+                setKpiDefinitionId(
+                  event.target.value ? Number(event.target.value) : "",
+                )
+              }
+              className="select"
+            >
+              <option value="">Tidak ditautkan ke KPI</option>
+              {departmentKpis.map((kpi) => (
+                <option key={kpi.id} value={kpi.id}>
+                  {kpi.department ? `${kpi.department} — ${kpi.name}` : kpi.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -522,6 +595,7 @@ export function WeeklyBoard({
   days,
   staff,
   departments,
+  departmentKpis,
   tasks,
   user,
 }: {
@@ -529,6 +603,7 @@ export function WeeklyBoard({
   days: Day[];
   staff: Staff[];
   departments: Array<{ id: number; name: string }>;
+  departmentKpis: DepartmentKpiOption[];
   tasks: BoardTask[];
   user: { id: number; name: string; role: Role };
 }) {
@@ -752,6 +827,11 @@ export function WeeklyBoard({
                                     </span>
                                   ) : null}
                                 </div>
+                                {task.kpiName ? (
+                                  <p className="mt-1.5 line-clamp-1 rounded bg-[#E6F4F4] px-1.5 py-0.5 text-[8px] font-semibold text-aei-teal ring-1 ring-inset ring-[#BFE3E4]">
+                                    KPI: {task.kpiName}
+                                  </p>
+                                ) : null}
                               </button>
                             ))}
 
@@ -818,6 +898,7 @@ export function WeeklyBoard({
             day={days[addTarget.day - 1]}
             dayOfWeek={addTarget.day}
             staff={staff}
+            departmentKpis={departmentKpis}
             targetStaffId={addTarget.staffId}
             lockAssignee={
               user.role === "STAFF" && addTarget.staffId === user.id
@@ -844,6 +925,7 @@ export function WeeklyBoard({
             key={selectedTask.id}
             task={selectedTask}
             user={user}
+            departmentKpis={departmentKpis}
             onSaved={refreshAndClose}
           />
         ) : null}

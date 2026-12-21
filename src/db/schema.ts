@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -9,9 +10,11 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import type {
+  BusinessEntity,
   KpiEntryStatus,
   KpiScoringType,
   KpiScope,
@@ -38,6 +41,7 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(),
     role: text("role").$type<Role>().notNull(),
     title: text("title"),
+    entity: text("entity").$type<BusinessEntity>(),
     departmentId: integer("department_id").references(() => departments.id, {
       onDelete: "set null",
     }),
@@ -77,6 +81,7 @@ export const kpiDefinitions = pgTable(
     id: serial("id").primaryKey(),
     scope: text("scope").$type<KpiScope>().notNull(),
     roleGroup: text("role_group").notNull(),
+    entity: text("entity").$type<BusinessEntity>(),
     pilar: text("pilar"),
     department: text("department"),
     name: text("name").notNull(),
@@ -90,9 +95,10 @@ export const kpiDefinitions = pgTable(
       .notNull(),
   },
   (table) => [
-    unique("kpi_definitions_scope_group_name_unique").on(
+    uniqueIndex("kpi_definitions_scope_group_entity_name_unique").on(
       table.scope,
       table.roleGroup,
+      sql`coalesce(${table.entity}, '')`,
       table.name,
     ),
     index("kpi_definitions_scope_idx").on(table.scope),

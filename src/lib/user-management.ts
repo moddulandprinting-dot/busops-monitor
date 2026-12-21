@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { departments, spvDepartments, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
-import type { Role } from "@/lib/constants";
+import type { BusinessEntity, Role } from "@/lib/constants";
 
 export const TEMPORARY_PASSWORD = "Anemone123!";
 
@@ -14,6 +14,7 @@ export type ManagedUser = {
   email: string;
   role: Role;
   title: string | null;
+  entity: BusinessEntity | null;
   departmentId: number | null;
   departmentName: string | null;
   mustChangePassword: boolean;
@@ -36,6 +37,7 @@ export async function getManagedUsers(
         email: users.email,
         role: users.role,
         title: users.title,
+        entity: users.entity,
         departmentId: users.departmentId,
         departmentName: departments.name,
         mustChangePassword: users.mustChangePassword,
@@ -56,6 +58,7 @@ export async function getManagedUsers(
         email: users.email,
         role: users.role,
         title: users.title,
+        entity: users.entity,
         departmentId: users.departmentId,
         departmentName: departments.name,
         mustChangePassword: users.mustChangePassword,
@@ -96,6 +99,7 @@ export async function getManagedUsers(
 
   return rows.map((row) => ({
     ...row,
+    entity: (row.entity as BusinessEntity | null) ?? null,
     managedDepartmentIds: mappingBySpv.get(row.id) ?? [],
   }));
 }

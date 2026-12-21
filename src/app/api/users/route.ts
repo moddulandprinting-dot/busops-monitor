@@ -10,8 +10,19 @@ import {
   getManagedUsers,
   TEMPORARY_PASSWORD,
 } from "@/lib/user-management";
+import { BUSINESS_ENTITIES, type BusinessEntity } from "@/lib/constants";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseEntity(value: unknown): BusinessEntity | null | "INVALID" {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return "INVALID";
+  const normalized = value.trim().toUpperCase();
+  if (!normalized) return null;
+  return (BUSINESS_ENTITIES as readonly string[]).includes(normalized)
+    ? (normalized as BusinessEntity)
+    : "INVALID";
+}
 
 function parseDepartmentIds(body: Record<string, unknown>): number[] {
   if (Array.isArray(body.departmentIds)) {
@@ -67,6 +78,13 @@ export async function POST(request: Request) {
     typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const requestedRole = typeof body.role === "string" ? body.role : "STAFF";
+  const entity = parseEntity(body.entity);
+  if (entity === "INVALID") {
+    return NextResponse.json(
+      { error: "Entitas tidak valid. Pilih AEI atau EPIC." },
+      { status: 400 },
+    );
+  }
 
   if (name.length < 2 || name.length > 100) {
     return NextResponse.json(
@@ -145,6 +163,7 @@ export async function POST(request: Request) {
         passwordHash,
         role,
         title: title || null,
+        entity,
         departmentId: departmentIds[0],
         mustChangePassword: true,
         isActive: true,
@@ -155,6 +174,7 @@ export async function POST(request: Request) {
         email: users.email,
         role: users.role,
         title: users.title,
+        entity: users.entity,
         departmentId: users.departmentId,
         mustChangePassword: users.mustChangePassword,
         isActive: users.isActive,

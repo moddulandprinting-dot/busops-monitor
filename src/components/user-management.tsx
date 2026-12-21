@@ -22,7 +22,12 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
-import { ROLE_LABELS, type Role } from "@/lib/constants";
+import {
+  BUSINESS_ENTITIES,
+  ROLE_LABELS,
+  type BusinessEntity,
+  type Role,
+} from "@/lib/constants";
 import { initials } from "@/lib/utils";
 
 type ManagedUser = {
@@ -31,6 +36,7 @@ type ManagedUser = {
   email: string;
   role: Role;
   title: string | null;
+  entity: BusinessEntity | null;
   departmentId: number | null;
   departmentName: string | null;
   mustChangePassword: boolean;
@@ -152,6 +158,7 @@ function AddUserForm({
   const [email, setEmail] = useState("");
   const [title, setTitle] = useState("");
   const [role, setRole] = useState<"SPV" | "STAFF">("STAFF");
+  const [entity, setEntity] = useState<BusinessEntity | "">("");
   const [departmentIds, setDepartmentIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,6 +177,7 @@ function AddUserForm({
           email,
           title,
           role,
+          entity: entity || null,
           departmentIds,
         }),
       });
@@ -270,6 +278,28 @@ function AddUserForm({
         </div>
       </div>
 
+      <div>
+        <label htmlFor="add-user-entity" className="field-label">
+          Entitas <span className="font-normal text-ink-400">(AEI / EPIC)</span>
+        </label>
+        <select
+          id="add-user-entity"
+          value={entity}
+          onChange={(event) => setEntity(event.target.value as BusinessEntity | "")}
+          className="select"
+        >
+          <option value="">Tanpa entitas / belum ditentukan</option>
+          {BUSINESS_ENTITIES.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-[10px] text-ink-400">
+          Penting untuk memisahkan scorecard Finance Supervisor AEI vs EPIC.
+        </p>
+      </div>
+
       <DepartmentPicker
         role={role}
         departments={departments}
@@ -322,6 +352,7 @@ function EditUserForm({
   const [role, setRole] = useState<"SPV" | "STAFF">(
     user.role === "SPV" ? "SPV" : "STAFF",
   );
+  const [entity, setEntity] = useState<BusinessEntity | "">(user.entity ?? "");
   const [departmentIds, setDepartmentIds] = useState<number[]>(
     user.role === "SPV" && user.managedDepartmentIds.length > 0
       ? user.managedDepartmentIds
@@ -347,6 +378,7 @@ function EditUserForm({
           name,
           title,
           role,
+          entity: entity || null,
           departmentIds:
             role === "STAFF" ? departmentIds.slice(0, 1) : departmentIds,
           isActive,
@@ -404,25 +436,47 @@ function EditUserForm({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="edit-user-role" className="field-label">
-          Role
-        </label>
-        <select
-          id="edit-user-role"
-          value={role}
-          onChange={(event) => {
-            const nextRole = event.target.value as "SPV" | "STAFF";
-            setRole(nextRole);
-            setDepartmentIds((ids) =>
-              nextRole === "STAFF" ? ids.slice(0, 1) : ids,
-            );
-          }}
-          className="select"
-        >
-          <option value="STAFF">Staff</option>
-          <option value="SPV">SPV</option>
-        </select>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="edit-user-role" className="field-label">
+            Role
+          </label>
+          <select
+            id="edit-user-role"
+            value={role}
+            onChange={(event) => {
+              const nextRole = event.target.value as "SPV" | "STAFF";
+              setRole(nextRole);
+              setDepartmentIds((ids) =>
+                nextRole === "STAFF" ? ids.slice(0, 1) : ids,
+              );
+            }}
+            className="select"
+          >
+            <option value="STAFF">Staff</option>
+            <option value="SPV">SPV</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="edit-user-entity" className="field-label">
+            Entitas
+          </label>
+          <select
+            id="edit-user-entity"
+            value={entity}
+            onChange={(event) =>
+              setEntity(event.target.value as BusinessEntity | "")
+            }
+            className="select"
+          >
+            <option value="">Tanpa entitas</option>
+            {BUSINESS_ENTITIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <DepartmentPicker
@@ -560,6 +614,7 @@ export function UserManagement({
   const [users, setUsers] = useState(initialUsers);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [entityFilter, setEntityFilter] = useState("all");
   const [addOpen, setAddOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [resetUser, setResetUser] = useState<ManagedUser | null>(null);
@@ -581,14 +636,17 @@ export function UserManagement({
     const query = search.trim().toLowerCase();
     return users.filter((user) => {
       const matchesRole = roleFilter === "all" || user.role === roleFilter;
+      const matchesEntity =
+        entityFilter === "all" || user.entity === entityFilter;
       const matchesQuery =
         !query ||
         user.name.toLowerCase().includes(query) ||
         user.email.toLowerCase().includes(query) ||
-        (user.departmentName ?? "").toLowerCase().includes(query);
-      return matchesRole && matchesQuery;
+        (user.departmentName ?? "").toLowerCase().includes(query) ||
+        (user.entity ?? "").toLowerCase().includes(query);
+      return matchesRole && matchesEntity && matchesQuery;
     });
-  }, [roleFilter, search, users]);
+  }, [entityFilter, roleFilter, search, users]);
 
   const activeCount = users.filter((user) => user.isActive).length;
   const spvCount = users.filter((user) => user.role === "SPV").length;
@@ -727,6 +785,18 @@ export function UserManagement({
               <option value="SPV">SPV</option>
               <option value="STAFF">Staff</option>
             </select>
+            <select
+              value={entityFilter}
+              onChange={(event) => setEntityFilter(event.target.value)}
+              className="select h-9 w-full bg-white py-0 text-xs sm:w-36"
+            >
+              <option value="all">Semua entitas</option>
+              {BUSINESS_ENTITIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
           </div>
           <p className="text-[10px] font-medium text-ink-400">
             {filteredUsers.length} dari {users.length} user
@@ -740,6 +810,7 @@ export function UserManagement({
                 <tr>
                   <th className="table-head">User</th>
                   <th className="table-head">Role</th>
+                  <th className="table-head">Entitas</th>
                   <th className="table-head">Departemen</th>
                   <th className="table-head">Status</th>
                   <th className="table-head">Keamanan</th>
@@ -787,6 +858,21 @@ export function UserManagement({
                         >
                           {ROLE_LABELS[user.role]}
                         </span>
+                      </td>
+                      <td className="table-cell">
+                        {user.entity ? (
+                          <span
+                            className={`pill ${
+                              user.entity === "AEI"
+                                ? "bg-sky-50 text-sky-700 ring-sky-200"
+                                : "bg-violet-50 text-violet-700 ring-violet-200"
+                            }`}
+                          >
+                            {user.entity}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-300">—</span>
+                        )}
                       </td>
                       <td className="table-cell">
                         <p className="text-xs font-medium text-ink-700">

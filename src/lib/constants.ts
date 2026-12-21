@@ -12,6 +12,14 @@ export const ROLE_LABELS: Record<Role, string> = {
   STAFF: "Staff",
 };
 
+export const BUSINESS_ENTITIES = ["AEI", "EPIC"] as const;
+export type BusinessEntity = (typeof BUSINESS_ENTITIES)[number];
+
+export const BUSINESS_ENTITY_LABELS: Record<BusinessEntity, string> = {
+  AEI: "AEI",
+  EPIC: "EPIC",
+};
+
 export const KPI_SCOPES = ["DEPARTMENT", "INDIVIDUAL"] as const;
 export type KpiScope = (typeof KPI_SCOPES)[number];
 
@@ -49,13 +57,24 @@ export const KPI_SCORING_TYPE_LABELS: Record<KpiScoringType, string> = {
 
 export const KPI_ROLE_GROUP_LABELS: Record<string, string> = {
   DEPT: "KPI Department",
-  SPV_FINANCE: "SPV Finance, Tax & Accounting",
-  SPV_WAREHOUSE: "SPV Warehouse",
+  SPV_FINANCE: "Finance Supervisor",
+  SPV_WAREHOUSE: "Warehouse Supervisor",
   STAFF_ACCOUNTING: "Staff Accounting",
   STAFF_FINANCE: "Staff Finance",
   STAFF_TAX: "Staff Tax",
   STAFF_WAREHOUSE: "Staff Warehouse",
 };
+
+export function getKpiRoleGroupLabel(
+  roleGroup: string,
+  entity?: BusinessEntity | null,
+): string {
+  const base = KPI_ROLE_GROUP_LABELS[roleGroup] ?? roleGroup;
+  if (entity && (roleGroup === "SPV_FINANCE" || roleGroup === "SPV_WAREHOUSE")) {
+    return `${base} – ${entity}`;
+  }
+  return base;
+}
 
 export const KPI_PILARS = [
   "Kontrol & Standarisasi Mutu",

@@ -14,6 +14,7 @@ import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
 import {
   DEFAULT_KPI_PERIOD,
+  type BusinessEntity,
   type KpiEntryStatus,
   type KpiScoringType,
   type KpiScope,
@@ -55,6 +56,7 @@ function normalizeDefinition(row: KpiDefinitionRow): KpiDefinitionInput {
     id: row.id,
     scope: row.scope,
     roleGroup: row.roleGroup,
+    entity: (row.entity as BusinessEntity | null) ?? null,
     pilar: row.pilar,
     department: row.department,
     name: row.name,
@@ -178,6 +180,7 @@ export type KpiUser = {
   email: string;
   role: Role;
   title: string | null;
+  entity: BusinessEntity | null;
   departmentId: number | null;
   departmentName: string | null;
   managedDepartmentNames: string[];
@@ -192,6 +195,7 @@ type RawKpiUserRow = {
   email: string;
   role: Role;
   title: string | null;
+  entity: BusinessEntity | null;
   departmentId: number | null;
   departmentName: string | null;
   isActive: boolean;
@@ -212,6 +216,7 @@ export function resolveKpiRoleGroup(input: {
   role: Role;
   departmentName?: string | null;
   managedDepartmentNames?: string[];
+  entity?: BusinessEntity | null;
 }): string | null {
   if (input.role === "HOD") return null;
 
@@ -227,9 +232,19 @@ export function resolveKpiRoleGroup(input: {
           ? [normalizeDepartmentName(input.departmentName)]
           : [];
     if (names.length === 0) return null;
-    return names.every((name) => name.includes("warehouse"))
+    const group = names.every((name) => name.includes("warehouse"))
       ? "SPV_WAREHOUSE"
       : "SPV_FINANCE";
+
+    // Mapping mempertimbangkan role + department + entity (v2.0 R3).
+    // Finance Supervisor dipisah per entitas AEI/EPIC; Warehouse Supervisor = EPIC.
+    if (group === "SPV_FINANCE") {
+      if (input.entity === "AEI" || input.entity === "EPIC") return group;
+      // Fallback aman: tanpa entity, tetap SPV_FINANCE (scorecard akan dipilih
+      // berdasarkan entity user bila tersedia).
+      return group;
+    }
+    return group;
   }
 
   const own = input.departmentName
@@ -278,20 +293,26 @@ async function decorateUsers(rows: RawKpiUserRow[]): Promise<KpiUser[]> {
   return rows.map((row) => {
     const managedDepartmentNames =
       row.role === "SPV" ? (managedBySpv.get(row.id) ?? []) : [];
-    const scopeLabel =
+    const scopeLabelBase =
       row.departmentName ??
       (managedDepartmentNames.length > 0
         ? managedDepartmentNames.join(", ")
         : "-");
+    const scopeLabel =
+      row.role === "SPV" && row.entity
+        ? `${scopeLabelBase} · ${row.entity}`
+        : scopeLabelBase;
 
     return {
       ...row,
+      entity: (row.entity as BusinessEntity | null) ?? null,
       managedDepartmentNames,
       scopeLabel,
       roleGroup: resolveKpiRoleGroup({
         role: row.role,
         departmentName: row.departmentName,
         managedDepartmentNames,
+        entity: (row.entity as BusinessEntity | null) ?? null,
       }),
     };
   });
@@ -303,6 +324,7 @@ const userSelectColumns = {
   email: users.email,
   role: users.role,
   title: users.title,
+  entity: users.entity,
   departmentId: users.departmentId,
   departmentName: departments.name,
   isActive: users.isActive,
@@ -389,6 +411,17 @@ export type IndividualScorecard = {
   summary: KpiScorecardSummary;
 };
 
+function definitionMatchesUser(
+  definition: KpiDefinitionInput,
+  user: Pick<KpiUser, "roleGroup" | "entity">,
+): boolean {
+  if (!user.roleGroup || definition.roleGroup !== user.roleGroup) return false;
+  // Definisi ber-entity (mis. SPV Finance AEI/EPIC) hanya cocok untuk user entity yang sama.
+  if (definition.entity) return definition.entity === user.entity;
+  // Definisi tanpa entity (staff/dept-individual umum) cocok berdasarkan roleGroup saja.
+  return true;
+}
+
 export async function getIndividualScorecards(
   periodMonth: string,
   targetUsers: KpiUser[],
@@ -396,13 +429,6 @@ export async function getIndividualScorecards(
   if (targetUsers.length === 0) return [];
 
   const definitions = await getKpiDefinitions("INDIVIDUAL");
-  const definitionsByGroup = new Map<string, KpiDefinitionInput[]>();
-  for (const definition of definitions) {
-    const list = definitionsByGroup.get(definition.roleGroup) ?? [];
-    list.push(definition);
-    definitionsByGroup.set(definition.roleGroup, list);
-  }
-
   const definitionIds = definitions.map((definition) => definition.id);
   const userIds = targetUsers.map((user) => user.id);
   const entries =
@@ -420,9 +446,9 @@ export async function getIndividualScorecards(
   }
 
   return targetUsers.map((user) => {
-    const userDefinitions = user.roleGroup
-      ? (definitionsByGroup.get(user.roleGroup) ?? [])
-      : [];
+    const userDefinitions = definitions.filter((definition) =>
+      definitionMatchesUser(definition, user),
+    );
     const userEntries = userDefinitions
       .map((definition) => entryMap.get(`${definition.id}:${user.id}`))
       .filter((entry): entry is KpiEntryInput => Boolean(entry));
@@ -436,20 +462,25 @@ export async function getIndividualScorecards(
 }
 
 export type IndividualRoleFilter = "all" | "SPV" | "STAFF";
+export type IndividualEntityFilter = "all" | BusinessEntity;
 
 export async function getScopedIndividualScorecards(
   currentUser: SessionUser,
   periodMonth: string,
   roleFilter: IndividualRoleFilter = "all",
+  entityFilter: IndividualEntityFilter = "all",
 ): Promise<{
   scorecards: IndividualScorecard[];
   managedDepartmentIds: number[];
 }> {
   const users = await getKpiIndividualUsers(currentUser);
-  const filteredUsers =
-    currentUser.role === "HOD" && roleFilter !== "all"
-      ? users.filter((user) => user.role === roleFilter)
-      : users;
+  let filteredUsers = users;
+  if (currentUser.role === "HOD" && roleFilter !== "all") {
+    filteredUsers = filteredUsers.filter((user) => user.role === roleFilter);
+  }
+  if (currentUser.role === "HOD" && entityFilter !== "all") {
+    filteredUsers = filteredUsers.filter((user) => user.entity === entityFilter);
+  }
   const [scorecards, managedDepartmentIds] = await Promise.all([
     getIndividualScorecards(periodMonth, filteredUsers),
     currentUser.role === "SPV"

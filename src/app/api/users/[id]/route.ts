@@ -7,6 +7,17 @@ import { getScopedDepartmentIds } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { TEMPORARY_PASSWORD } from "@/lib/user-management";
+import { BUSINESS_ENTITIES, type BusinessEntity } from "@/lib/constants";
+
+function parseEntity(value: unknown): BusinessEntity | null | "INVALID" {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return "INVALID";
+  const normalized = value.trim().toUpperCase();
+  if (!normalized) return null;
+  return (BUSINESS_ENTITIES as readonly string[]).includes(normalized)
+    ? (normalized as BusinessEntity)
+    : "INVALID";
+}
 
 function parseDepartmentIds(body: Record<string, unknown>): number[] {
   if (Array.isArray(body.departmentIds)) {
@@ -119,6 +130,15 @@ export async function PATCH(
   const nextIsActive =
     typeof body.isActive === "boolean" ? body.isActive : target.isActive;
 
+  const parsedEntity = parseEntity(body.entity);
+  if (parsedEntity === "INVALID") {
+    return NextResponse.json(
+      { error: "Entitas tidak valid. Pilih AEI atau EPIC." },
+      { status: 400 },
+    );
+  }
+  const nextEntity = body.entity === undefined ? target.entity : parsedEntity;
+
   const hasDepartmentInput =
     Array.isArray(body.departmentIds) || body.departmentId !== undefined;
   const requestedDepartmentIds = parseDepartmentIds(body);
@@ -173,6 +193,7 @@ export async function PATCH(
       name: nextName,
       title: nextTitle,
       role: nextRole,
+      entity: nextEntity as BusinessEntity | null,
       departmentId: nextDepartmentIds[0],
       isActive: nextIsActive,
     })
@@ -183,6 +204,7 @@ export async function PATCH(
       email: users.email,
       role: users.role,
       title: users.title,
+      entity: users.entity,
       departmentId: users.departmentId,
       mustChangePassword: users.mustChangePassword,
       isActive: users.isActive,

@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { spvDepartments, tasks, users } from "@/db/schema";
+import { kpiDefinitions, spvDepartments, tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import { TASK_PRIORITIES, type TaskPriority } from "@/lib/constants";
@@ -32,6 +32,11 @@ export async function POST(request: Request) {
     typeof body.description === "string" ? body.description.trim() : "";
   const priorityValue =
     typeof body.priority === "string" ? body.priority : "medium";
+  const kpiDefinitionIdRaw = body.kpiDefinitionId;
+  const kpiDefinitionId =
+    kpiDefinitionIdRaw === null || kpiDefinitionIdRaw === "" || kpiDefinitionIdRaw === undefined
+      ? null
+      : Number(kpiDefinitionIdRaw);
 
   if (
     !Number.isInteger(assigneeId) ||
@@ -70,6 +75,26 @@ export async function POST(request: Request) {
   ).includes(priorityValue)
     ? (priorityValue as TaskPriority)
     : "medium";
+
+  if (kpiDefinitionId !== null) {
+    if (!Number.isInteger(kpiDefinitionId) || kpiDefinitionId <= 0) {
+      return NextResponse.json(
+        { error: "KPI terkait tidak valid." },
+        { status: 400 },
+      );
+    }
+    const [kpi] = await db
+      .select({ id: kpiDefinitions.id, scope: kpiDefinitions.scope })
+      .from(kpiDefinitions)
+      .where(eq(kpiDefinitions.id, kpiDefinitionId))
+      .limit(1);
+    if (!kpi || kpi.scope !== "DEPARTMENT") {
+      return NextResponse.json(
+        { error: "KPI terkait harus berupa KPI Department yang valid." },
+        { status: 400 },
+      );
+    }
+  }
 
   // HOD boleh menugaskan ke SPV maupun STAFF. SPV hanya boleh menugaskan
   // ke STAFF pada departemen yang dikelolanya, atau ke dirinya sendiri untuk
@@ -149,6 +174,7 @@ export async function POST(request: Request) {
         dayOfWeek,
         dueDate: getDueDate(week, dayOfWeek),
         status: "todo",
+        kpiDefinitionId,
       })
       .returning();
 

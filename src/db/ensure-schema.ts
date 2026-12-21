@@ -14,6 +14,7 @@ const statements = [
     password_hash text NOT NULL,
     role text NOT NULL,
     title text,
+    entity text,
     department_id integer REFERENCES departments(id) ON DELETE SET NULL,
     must_change_password boolean NOT NULL DEFAULT true,
     is_active boolean NOT NULL DEFAULT true,
@@ -21,6 +22,7 @@ const statements = [
   )`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT true`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS entity text`,
   `CREATE INDEX IF NOT EXISTS users_department_idx ON users (department_id)`,
   `CREATE TABLE IF NOT EXISTS spv_departments (
     id serial PRIMARY KEY,
@@ -32,6 +34,7 @@ const statements = [
     id serial PRIMARY KEY,
     scope text NOT NULL,
     role_group text NOT NULL,
+    entity text,
     pilar text,
     department text,
     name text NOT NULL,
@@ -40,9 +43,11 @@ const statements = [
     scoring_type text NOT NULL,
     weight numeric(6, 2) NOT NULL,
     sort_order integer NOT NULL DEFAULT 0,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT kpi_definitions_scope_group_name_unique UNIQUE (scope, role_group, name)
+    created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE kpi_definitions ADD COLUMN IF NOT EXISTS entity text`,
+  `ALTER TABLE kpi_definitions DROP CONSTRAINT IF EXISTS kpi_definitions_scope_group_name_unique`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS kpi_definitions_scope_group_entity_name_unique ON kpi_definitions (scope, role_group, coalesce(entity, ''), name)`,
   `CREATE INDEX IF NOT EXISTS kpi_definitions_scope_idx ON kpi_definitions (scope)`,
   `CREATE INDEX IF NOT EXISTS kpi_definitions_group_idx ON kpi_definitions (role_group)`,
   `CREATE TABLE IF NOT EXISTS tasks (

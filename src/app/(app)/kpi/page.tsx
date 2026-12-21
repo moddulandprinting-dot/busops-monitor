@@ -19,14 +19,17 @@ import { KpiStatusBadge } from "@/components/ui/kpi-status-badge";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth";
 import {
+  BUSINESS_ENTITIES,
   KPI_ROLE_GROUP_LABELS,
   ROLE_LABELS,
+  getKpiRoleGroupLabel,
 } from "@/lib/constants";
 import {
   canInputIndividualKpi,
   formatPeriodLabel,
   getScopedIndividualScorecards,
   normalizePeriodMonth,
+  type IndividualEntityFilter,
   type IndividualRoleFilter,
 } from "@/lib/kpi-data";
 import { cn, initials } from "@/lib/utils";
@@ -55,6 +58,7 @@ export default async function KpiIndividualPage({
   searchParams?: {
     month?: string | string[];
     role?: string | string[];
+    entity?: string | string[];
   };
 }) {
   const user = await requireUser();
@@ -62,9 +66,12 @@ export default async function KpiIndividualPage({
   const roleParam = first(searchParams?.role);
   const roleFilter: IndividualRoleFilter =
     roleParam === "SPV" || roleParam === "STAFF" ? roleParam : "all";
+  const entityParam = first(searchParams?.entity);
+  const entityFilter: IndividualEntityFilter =
+    entityParam === "AEI" || entityParam === "EPIC" ? entityParam : "all";
 
   const { scorecards, managedDepartmentIds } =
-    await getScopedIndividualScorecards(user, month, roleFilter);
+    await getScopedIndividualScorecards(user, month, roleFilter, entityFilter);
 
   const average = (values: number[]) =>
     values.length === 0
@@ -100,12 +107,16 @@ export default async function KpiIndividualPage({
 
   const exportRole =
     user.role === "HOD" && roleFilter !== "all" ? `&role=${roleFilter}` : "";
-  const exportHref = `/api/kpi/individual/export?month=${month}${exportRole}`;
+  const exportEntity =
+    user.role === "HOD" && entityFilter !== "all" ? `&entity=${entityFilter}` : "";
+  const exportHref = `/api/kpi/individual/export?month=${month}${exportRole}${exportEntity}`;
 
-  const roleHref = (value: IndividualRoleFilter) =>
-    value === "all"
-      ? `/kpi?month=${month}`
-      : `/kpi?month=${month}&role=${value}`;
+  const buildHref = (role: IndividualRoleFilter, entity: IndividualEntityFilter) => {
+    const params = new URLSearchParams({ month });
+    if (role !== "all") params.set("role", role);
+    if (entity !== "all") params.set("entity", entity);
+    return `/kpi?${params.toString()}`;
+  };
 
   return (
     <div>
@@ -116,28 +127,51 @@ export default async function KpiIndividualPage({
         action={
           <div className="flex flex-wrap items-center gap-2">
             {user.role === "HOD" ? (
-              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-                {(
-                  [
-                    { value: "all", label: "Semua Role" },
-                    { value: "SPV", label: "SPV" },
-                    { value: "STAFF", label: "Staff" },
-                  ] as const
-                ).map((option) => (
-                  <Link
-                    key={option.value}
-                    href={roleHref(option.value)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-xs font-semibold transition",
-                      roleFilter === option.value
-                        ? "bg-aei-navy text-white shadow-sm"
-                        : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
-                    )}
-                  >
-                    {option.label}
-                  </Link>
-                ))}
-              </div>
+              <>
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                  {(
+                    [
+                      { value: "all", label: "Semua Role" },
+                      { value: "SPV", label: "SPV" },
+                      { value: "STAFF", label: "Staff" },
+                    ] as const
+                  ).map((option) => (
+                    <Link
+                      key={option.value}
+                      href={buildHref(option.value, entityFilter)}
+                      className={cn(
+                        "rounded-lg px-3 py-2 text-xs font-semibold transition",
+                        roleFilter === option.value
+                          ? "bg-aei-navy text-white shadow-sm"
+                          : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
+                      )}
+                    >
+                      {option.label}
+                    </Link>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                  {(
+                    [
+                      { value: "all", label: "Semua Entitas" },
+                      ...BUSINESS_ENTITIES.map((e) => ({ value: e, label: e })),
+                    ] as const
+                  ).map((option) => (
+                    <Link
+                      key={option.value}
+                      href={buildHref(roleFilter, option.value as IndividualEntityFilter)}
+                      className={cn(
+                        "rounded-lg px-3 py-2 text-xs font-semibold transition",
+                        entityFilter === option.value
+                          ? "bg-aei-teal text-white shadow-sm"
+                          : "text-ink-500 hover:bg-slate-100 hover:text-ink-800",
+                      )}
+                    >
+                      {option.label}
+                    </Link>
+                  ))}
+                </div>
+              </>
             ) : null}
             <a href={exportHref} className="btn-primary">
               <Download className="h-4 w-4" />
@@ -155,6 +189,9 @@ export default async function KpiIndividualPage({
         >
           {user.role === "HOD" && roleFilter !== "all" ? (
             <input type="hidden" name="role" value={roleFilter} />
+          ) : null}
+          {user.role === "HOD" && entityFilter !== "all" ? (
+            <input type="hidden" name="entity" value={entityFilter} />
           ) : null}
           <div className="relative">
             <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
@@ -321,10 +358,21 @@ export default async function KpiIndividualPage({
                         >
                           {ROLE_LABELS[target.role]}
                         </span>
+                        {target.entity ? (
+                          <span
+                            className={cn(
+                              "pill px-2 py-0.5 text-[10px]",
+                              target.entity === "AEI"
+                                ? "bg-sky-50 text-sky-700 ring-sky-200"
+                                : "bg-violet-50 text-violet-700 ring-violet-200",
+                            )}
+                          >
+                            {target.entity}
+                          </span>
+                        ) : null}
                         <span className="pill bg-white px-2 py-0.5 text-[10px] text-ink-500 ring-slate-200">
                           {target.roleGroup
-                            ? (KPI_ROLE_GROUP_LABELS[target.roleGroup] ??
-                              target.roleGroup)
+                            ? getKpiRoleGroupLabel(target.roleGroup, target.entity)
                             : "Grup belum terpetakan"}
                         </span>
                       </div>
