@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 
+import { APP_DEPARTMENT, APP_LEGAL_ENTITY, APP_NAME } from "@/lib/constants";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "AEI Business Operation | Anemone Educipta Investa",
-    template: "%s · AEI Business Operation",
+    default: `${APP_NAME} | ${APP_DEPARTMENT}`,
+    template: `%s · ${APP_NAME}`,
   },
-  description:
-    "Portal Business Operation dan Franchise Management Anemone Educipta Investa untuk monitoring pekerjaan mingguan, KPI, dan manajemen tim.",
-  icons: {
-    icon: "/icon.png",
-  },
+  description: `Portal ${APP_DEPARTMENT} ${APP_LEGAL_ENTITY} untuk monitoring pekerjaan mingguan, KPI, dan manajemen tim.`,
 };
 
 export default function RootLayout({

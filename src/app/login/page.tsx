@@ -43,7 +43,7 @@ export default function LoginPage() {
         <div className="relative">
           <AeiLogo size="lg" showText onDark />
 
-          <div className="mt-20 max-w-xl">
+          <div className="mt-14 max-w-xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-brand-200">
               <Sparkles className="h-3.5 w-3.5" />
               Weekly operations, one clear view
@@ -52,9 +52,9 @@ export default function LoginPage() {
               Kelola pekerjaan mingguan. Ukur performa dengan jelas.
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-300">
-              Workspace terpadu untuk HOD, SPV, dan staff Business Operation
-              Anemone Educipta Investa dalam merencanakan tugas, melakukan
-              validasi, dan memantau KPI.
+              Workspace terpadu untuk HOD, SPV, dan staff Business Operations
+              Department PT Anemone Educipta Investa dalam merencanakan tugas,
+              melakukan validasi, dan memantau KPI.
             </p>
 
             <div className="mt-10 space-y-3">

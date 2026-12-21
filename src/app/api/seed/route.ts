@@ -11,7 +11,7 @@ async function runSeed(reset: boolean) {
       ? "Database berhasil di-reset: 4 departemen dan akun admin@anemone.id telah dibuat/diperbarui."
       : result.adminUpdated
         ? "Struktur awal sudah tersedia. Password akun admin@anemone.id telah diselaraskan."
-        : "Struktur awal AEI Business Operation berhasil dibuat.";
+        : "Struktur awal Business Operations Workspace berhasil dibuat.";
 
     return NextResponse.json({
       ok: true,

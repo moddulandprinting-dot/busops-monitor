@@ -1,3 +1,4 @@
+import { APP_NAME, APP_SUBTITLE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type LogoSize = "sm" | "lg";
@@ -13,17 +14,17 @@ const sizes: Record<
   }
 > = {
   sm: {
-    mark: "h-9 w-9",
+    mark: "w-[150px]",
     title: "text-[13px]",
-    subtitle: "text-[8px] tracking-[0.16em]",
-    gap: "gap-2.5",
-    tile: "p-1",
+    subtitle: "text-[8px] tracking-[0.14em]",
+    gap: "gap-2",
+    tile: "p-1.5",
   },
   lg: {
-    mark: "h-14 w-14",
+    mark: "w-[210px]",
     title: "text-lg",
-    subtitle: "text-[10px] tracking-[0.2em]",
-    gap: "gap-3.5",
+    subtitle: "text-[10px] tracking-[0.18em]",
+    gap: "gap-3",
     tile: "p-1.5",
   },
 };
@@ -44,7 +45,14 @@ export function AeiLogo({
   const dimension = sizes[size];
 
   return (
-    <span className={cn("inline-flex items-center", dimension.gap, className)}>
+    <span
+      className={cn(
+        "inline-flex",
+        showText ? "flex-col items-start" : "items-center",
+        dimension.gap,
+        className,
+      )}
+    >
       <span
         className={cn(
           "inline-flex shrink-0 items-center justify-center",
@@ -53,9 +61,9 @@ export function AeiLogo({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo-aei.png"
-          alt="PT. Anemone Educipta Investa"
-          className={cn("object-contain", dimension.mark)}
+          src="/logo-busops.png"
+          alt="Business Operations Department"
+          className={cn("h-auto object-contain", dimension.mark)}
         />
       </span>
 
@@ -63,22 +71,22 @@ export function AeiLogo({
         <span className="min-w-0">
           <span
             className={cn(
-              "block truncate font-bold leading-tight",
+              "block font-bold leading-tight",
               dimension.title,
               onDark ? "text-white" : "text-aei-navy",
             )}
           >
-            Anemone Educipta Investa
+            {APP_NAME}
           </span>
           {showSubtitle ? (
             <span
               className={cn(
-                "mt-0.5 block truncate font-semibold uppercase",
+                "mt-1 block font-semibold uppercase leading-snug",
                 dimension.subtitle,
                 onDark ? "text-white/55" : "text-slate-500",
               )}
             >
-              Franchise Management
+              {APP_SUBTITLE}
             </span>
           ) : null}
         </span>

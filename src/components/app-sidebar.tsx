@@ -90,9 +90,9 @@ function NavContent({
   return (
     <>
       <div className="px-5 pb-7 pt-6">
-        <AeiLogo size="sm" showText onDark />
+        <AeiLogo size="sm" onDark />
         <p className="mt-3 pl-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-300">
-          AEI Business Operation
+          Business Operations Workspace
         </p>
       </div>
 
@@ -200,7 +200,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
   return (
     <>
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
-        <AeiLogo size="sm" showText showSubtitle={false} />
+        <AeiLogo size="sm" />
         <button
           type="button"
           onClick={() => setOpen(true)}

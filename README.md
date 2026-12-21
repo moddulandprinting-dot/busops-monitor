@@ -1,6 +1,6 @@
-# BusOps Monitor
+# Business Operations Workspace
 
-Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Divisi Business Operation. Mencakup dashboard eksekutif, weekly board Senin–Sabtu, daftar tugas dengan validasi SPV, serta monitoring dan ekspor KPI.
+Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Business Operations Department, PT Anemone Educipta Investa. Mencakup dashboard eksekutif, weekly board Senin–Sabtu, daftar tugas dengan validasi SPV, serta monitoring dan ekspor KPI.
 
 ## Stack
 

@@ -1,3 +1,8 @@
+export const APP_NAME = "Business Operations Workspace";
+export const APP_DEPARTMENT = "Business Operations Department";
+export const APP_LEGAL_ENTITY = "PT Anemone Educipta Investa";
+export const APP_SUBTITLE = `${APP_DEPARTMENT} • ${APP_LEGAL_ENTITY}`;
+
 export const ROLES = ["HOD", "SPV", "STAFF"] as const;
 export type Role = (typeof ROLES)[number];
 

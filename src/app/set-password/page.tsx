@@ -52,7 +52,7 @@ export default async function SetPasswordPage() {
         </div>
 
         <p className="mt-5 text-center text-[10px] text-ink-400">
-          AEI Business Operation · Anemone Educipta Investa
+          Business Operations Department • PT Anemone Educipta Investa
         </p>
       </div>
     </main>

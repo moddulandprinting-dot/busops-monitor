@@ -57,13 +57,13 @@ export function LoginForm() {
     <div className="card p-6 sm:p-8">
       <div className="mb-6">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600">
-          AEI Business Operation
+          Business Operations Workspace
         </p>
         <h2 className="mt-2 text-xl font-bold tracking-tight text-ink-950">
           Masuk ke workspace
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-500">
-          Anemone Educipta Investa · Gunakan email kantor dan password Anda.
+          Business Operations Department • PT Anemone Educipta Investa
         </p>
       </div>
 
@@ -142,7 +142,7 @@ export function LoginForm() {
       </form>
 
       <p className="mt-6 border-t border-slate-100 pt-4 text-center text-[10px] leading-relaxed text-ink-400">
-        AEI Business Operation - Anemone Educipta Investa
+        Business Operations Department • PT Anemone Educipta Investa
       </p>
     </div>
   );
