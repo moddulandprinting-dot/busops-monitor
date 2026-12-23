@@ -40,7 +40,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Tutup modal"
@@ -52,22 +52,22 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "relative z-10 max-h-[92vh] w-full animate-fade-in overflow-y-auto rounded-t-3xl bg-white p-5 shadow-lift sm:rounded-2xl sm:p-6",
+          "relative z-10 max-h-[92vh] w-full animate-fade-in overflow-y-auto rounded-2xl bg-white p-5 shadow-lift sm:p-6",
           size === "sm" && "sm:max-w-md",
           size === "md" && "sm:max-w-xl",
           size === "lg" && "sm:max-w-3xl",
         )}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h2
               id="modal-title"
-              className="text-lg font-bold tracking-tight text-ink-950"
+              className="text-base font-bold tracking-tight text-ink-950"
             >
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-sm leading-relaxed text-ink-500">
+              <p className="mt-1 text-xs leading-relaxed text-ink-500">
                 {description}
               </p>
             ) : null}
@@ -75,7 +75,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-ink-400 transition hover:bg-slate-100 hover:text-ink-700"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-700"
             aria-label="Tutup"
           >
             <X className="h-5 w-5" />

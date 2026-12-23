@@ -33,6 +33,11 @@ type EntryButtonProps = {
   periodMonth: string;
   userId?: number | null;
   targetName?: string;
+  /**
+   * KPI Department (HOD): sembunyikan input Link Bukti. API tetap menerima
+   * evidenceUrl sebagai field opsional untuk kompatibilitas data lama.
+   */
+  hideEvidenceUrl?: boolean;
 };
 
 export function KpiEntryButton({
@@ -41,6 +46,7 @@ export function KpiEntryButton({
   periodMonth,
   userId,
   targetName,
+  hideEvidenceUrl = false,
 }: EntryButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -145,29 +151,29 @@ export function KpiEntryButton({
         size="md"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-            <div className="grid gap-2 text-[11px] text-ink-500 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 p-4">
+            <div className="grid gap-2 text-[11px] text-slate-500 sm:grid-cols-2">
               <p>
                 Target:{" "}
-                <span className="font-semibold text-ink-800">
+                <span className="font-semibold text-slate-800">
                   {definition.targetText} ({definition.targetValue})
                 </span>
               </p>
               <p>
                 Bobot:{" "}
-                <span className="font-semibold text-ink-800">
+                <span className="font-semibold text-slate-800">
                   {definition.weight}%
                 </span>
               </p>
               <p className="sm:col-span-2">
                 Rumus:{" "}
-                <span className="font-semibold text-ink-800">
+                <span className="font-semibold text-slate-800">
                   {KPI_SCORING_TYPE_LABELS[definition.scoringType]}
                 </span>
               </p>
               {definition.pilar || definition.department ? (
-                <p className="sm:col-span-2 text-[10px] text-ink-400">
-                  {[definition.pilar, definition.department]
+                <p className="sm:col-span-2 text-[10px] text-slate-400">
+                  {[definition.pilar && `Pilar ${definition.pilar}`, definition.department && `Sub-Dept ${definition.department}`]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
@@ -211,7 +217,7 @@ export function KpiEntryButton({
           ) : (
             <div>
               <label htmlFor={`actual-${definition.id}`} className="field-label">
-                Realisasi Aktual
+                Nilai Realisasi
               </label>
               <input
                 id={`actual-${definition.id}`}
@@ -231,10 +237,14 @@ export function KpiEntryButton({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div
+            className={
+              hideEvidenceUrl ? "space-y-4" : "grid gap-4 sm:grid-cols-2"
+            }
+          >
             <div>
               <label htmlFor={`evidence-note-${definition.id}`} className="field-label">
-                Catatan Bukti
+                Catatan
               </label>
               <textarea
                 id={`evidence-note-${definition.id}`}
@@ -245,22 +255,24 @@ export function KpiEntryButton({
                 className="textarea min-h-[80px]"
               />
             </div>
-            <div>
-              <label htmlFor={`evidence-url-${definition.id}`} className="field-label">
-                Link Bukti (opsional)
-              </label>
-              <input
-                id={`evidence-url-${definition.id}`}
-                type="url"
-                value={evidenceUrl}
-                onChange={(event) => setEvidenceUrl(event.target.value)}
-                placeholder="https://..."
-                className="input"
-              />
-              <p className="mt-1.5 text-[10px] leading-relaxed text-ink-400">
-                Gunakan URL http/https yang dapat diakses untuk audit.
-              </p>
-            </div>
+            {hideEvidenceUrl ? null : (
+              <div>
+                <label htmlFor={`evidence-url-${definition.id}`} className="field-label">
+                  Link Bukti (opsional)
+                </label>
+                <input
+                  id={`evidence-url-${definition.id}`}
+                  type="url"
+                  value={evidenceUrl}
+                  onChange={(event) => setEvidenceUrl(event.target.value)}
+                  placeholder="https://..."
+                  className="input"
+                />
+                <p className="mt-1.5 text-[10px] leading-relaxed text-ink-400">
+                  Gunakan URL http/https yang dapat diakses untuk audit.
+                </p>
+              </div>
+            )}
           </div>
 
           {entry?.status ? (

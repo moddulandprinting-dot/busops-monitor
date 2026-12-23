@@ -17,7 +17,7 @@ export default async function AnnouncementsPage() {
     <div>
       <PageHeader
         eyebrow="Sharing & Masukan Info"
-        title="Pengumuman & Masukan Departemen"
+        title="Pengumuman & Masukan Tim"
         description="Ruang bersama untuk berbagi informasi, pengumuman, dan masukan antar anggota Business Operations. Semua role dapat mengirim, dan postingan baru otomatis tampil di lonceng notifikasi."
       />
 

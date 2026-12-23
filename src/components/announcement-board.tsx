@@ -166,7 +166,7 @@ export function AnnouncementBoard({
 
           <div>
             <label htmlFor="announcement-department" className="field-label">
-              Untuk departemen
+              Untuk Sub-Dept
             </label>
             <select
               id="announcement-department"
@@ -176,8 +176,8 @@ export function AnnouncementBoard({
             >
               <option value="">
                 {currentUser.role === "STAFF"
-                  ? `Departemen saya (${currentUser.departmentName ?? "-"})`
-                  : "Semua departemen"}
+                  ? `Sub-Dept saya (${currentUser.departmentName ?? "-"})`
+                  : "Semua Sub-Dept (Dept. Business Operation)"}
               </option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
@@ -187,7 +187,7 @@ export function AnnouncementBoard({
             </select>
             {currentUser.role === "STAFF" ? (
               <p className="mt-1 text-[10px] text-ink-400">
-                Staff mengirim ke departemen sendiri; pengumuman global hanya
+                Staff mengirim ke Sub-Dept sendiri; pengumuman global hanya
                 dari SPV/HOD.
               </p>
             ) : null}
@@ -227,7 +227,7 @@ export function AnnouncementBoard({
           <div>
             <h2 className="text-sm font-bold text-ink-900">Info Terbaru</h2>
             <p className="mt-0.5 text-[11px] text-ink-400">
-              Dilihat sesuai scope departemen Anda.
+              Dilihat sesuai scope Sub-Dept Anda.
             </p>
           </div>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-ink-500">
@@ -251,7 +251,7 @@ export function AnnouncementBoard({
                         : "bg-slate-50 text-ink-600 ring-slate-200",
                     )}
                   >
-                    {announcement.departmentName ?? "Semua Departemen"}
+                    {announcement.departmentName ?? "Semua Sub-Dept"}
                   </span>
                 </div>
                 <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-ink-600">

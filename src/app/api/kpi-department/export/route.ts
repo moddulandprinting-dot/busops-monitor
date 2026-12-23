@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     "Bulan",
     "KPI",
     "Pilar",
-    "Departemen",
+    "Sub-Dept",
     "Role Group",
     "Target",
     "Nilai Target",

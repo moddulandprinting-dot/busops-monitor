@@ -164,13 +164,13 @@ export async function PATCH(
 
   if (nextRole === "STAFF" && nextDepartmentIds.length !== 1) {
     return NextResponse.json(
-      { error: "Staff harus memiliki tepat satu departemen." },
+      { error: "Staff harus memiliki tepat satu Sub-Dept." },
       { status: 400 },
     );
   }
   if (nextRole === "SPV" && nextDepartmentIds.length === 0) {
     return NextResponse.json(
-      { error: "SPV harus memiliki minimal satu departemen." },
+      { error: "SPV harus memiliki minimal satu Sub-Dept." },
       { status: 400 },
     );
   }
@@ -182,7 +182,7 @@ export async function PATCH(
     )
   ) {
     return NextResponse.json(
-      { error: "Departemen tidak valid." },
+      { error: "Sub-Dept tidak valid." },
       { status: 400 },
     );
   }

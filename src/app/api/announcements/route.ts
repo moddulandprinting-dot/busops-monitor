@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const parsed = Number(rawDepartment);
     if (!Number.isInteger(parsed) || parsed <= 0) {
       return NextResponse.json(
-        { error: "Departemen tidak valid." },
+        { error: "Sub-Dept tidak valid." },
         { status: 400 },
       );
     }
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     !scopedDepartmentIds.includes(departmentId)
   ) {
     return NextResponse.json(
-      { error: "Anda tidak memiliki akses ke departemen tersebut." },
+      { error: "Anda tidak memiliki akses ke Sub-Dept tersebut." },
       { status: 403 },
     );
   }
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
   if (departmentId === null && user.role === "STAFF") {
     if (!user.departmentId) {
       return NextResponse.json(
-        { error: "Akun Anda belum terhubung ke departemen." },
+        { error: "Akun Anda belum terhubung ke Sub-Dept." },
         { status: 400 },
       );
     }

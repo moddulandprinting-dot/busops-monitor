@@ -20,9 +20,12 @@ import { isManager, requireUser } from "@/lib/auth";
 import { getScopedDepartments, getTasks } from "@/lib/data";
 import {
   DAY_LABELS,
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
   WEEK_OPTIONS,
+  type TaskPriority,
   type TaskStatus,
 } from "@/lib/constants";
 import { formatDate, formatDateShort, initials } from "@/lib/utils";
@@ -40,6 +43,7 @@ export default async function TasksPage({
     week?: string | string[];
     department?: string | string[];
     status?: string | string[];
+    priority?: string | string[];
     search?: string | string[];
   };
 }) {
@@ -58,22 +62,30 @@ export default async function TasksPage({
   const status = (TASK_STATUSES as readonly string[]).includes(statusValue)
     ? (statusValue as TaskStatus)
     : undefined;
+  const priorityValue = first(searchParams.priority);
+  const priority = (TASK_PRIORITIES as readonly string[]).includes(
+    priorityValue,
+  )
+    ? (priorityValue as TaskPriority)
+    : undefined;
   const search = first(searchParams.search).trim() || undefined;
 
   const [tasks, departments] = await Promise.all([
-    getTasks(user, { week, departmentId, status, search }),
+    getTasks(user, { week, departmentId, status, priority, search }),
     getScopedDepartments(user),
   ]);
 
   const canReview = isManager(user);
-  const hasFilters = Boolean(week || departmentId || status || search);
+  const hasFilters = Boolean(
+    week || departmentId || status || priority || search,
+  );
 
   return (
     <div>
       <PageHeader
         eyebrow="Task Management"
         title="Daftar Tugas & Validasi"
-        description="Telusuri seluruh tugas, filter berdasarkan minggu atau departemen, dan lakukan validasi untuk laporan yang sudah submitted."
+        description="Telusuri seluruh tugas, filter berdasarkan minggu, Sub-Dept, atau prioritas, dan lakukan validasi untuk laporan yang sudah submitted."
         action={
           <Link href="/weekly" className="btn-secondary">
             <CalendarDays className="h-4 w-4" />
@@ -93,7 +105,7 @@ export default async function TasksPage({
         <form
           action="/tasks"
           method="get"
-          className="grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_200px_180px_1fr_auto]"
+          className="grid gap-3 md:grid-cols-2 xl:grid-cols-[120px_170px_150px_150px_1fr_auto]"
         >
           <div>
             <label htmlFor="filter-week" className="field-label">
@@ -116,7 +128,7 @@ export default async function TasksPage({
 
           <div>
             <label htmlFor="filter-department" className="field-label">
-              Departemen
+              Sub-Dept
             </label>
             <select
               id="filter-department"
@@ -124,10 +136,29 @@ export default async function TasksPage({
               defaultValue={departmentId ? String(departmentId) : ""}
               className="select"
             >
-              <option value="">Semua departemen</option>
+              <option value="">Semua Sub-Dept</option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-priority" className="field-label">
+              Prioritas
+            </label>
+            <select
+              id="filter-priority"
+              name="priority"
+              defaultValue={priority ?? ""}
+              className="select"
+            >
+              <option value="">Semua prioritas</option>
+              {TASK_PRIORITIES.map((item) => (
+                <option key={item} value={item}>
+                  {TASK_PRIORITY_LABELS[item]}
                 </option>
               ))}
             </select>
@@ -311,7 +342,10 @@ export default async function TasksPage({
                             Input Laporan
                           </Link>
                         )
-                      ) : canReview && task.status === "submitted" ? (
+                      ) : canReview &&
+                        task.status === "submitted" &&
+                        (user.role === "HOD" ||
+                          task.assigneeRole !== "SPV") ? (
                         <ReviewButton
                           task={{
                             id: task.id,

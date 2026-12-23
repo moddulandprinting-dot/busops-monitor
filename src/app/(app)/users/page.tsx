@@ -32,8 +32,8 @@ export default async function UsersPage() {
         title="Manajemen Tim & User"
         description={
           user.role === "HOD"
-            ? "Kelola akun SPV dan Staff, atur cakupan departemen, status aktif, dan reset password dari satu tempat."
-            : "Lihat tim Anda dan tambahkan Staff baru pada departemen yang menjadi tanggung jawab Anda."
+            ? "Kelola akun SPV dan Staff, atur cakupan Sub-Dept di bawah Dept. Business Operation, status aktif, dan reset password dari satu tempat."
+            : "Lihat tim Anda dan tambahkan Staff baru pada Sub-Dept yang menjadi tanggung jawab Anda."
         }
       />
 

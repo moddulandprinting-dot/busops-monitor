@@ -277,7 +277,7 @@ export function NotificationBell() {
                       <span className="mt-1 block truncate text-[10px] text-ink-400">
                         {isAnnouncement
                           ? `${item.authorName ?? "Tim"} · ${
-                              item.departmentName ?? "Semua Departemen"
+                              item.departmentName ?? "Semua Sub-Dept"
                             }${
                               item.createdAt
                                 ? ` · ${formatDateShort(item.createdAt.slice(0, 10))}`
@@ -308,7 +308,7 @@ export function NotificationBell() {
               onClick={() => setOpen(false)}
               className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-500 transition hover:text-ink-800"
             >
-              Info departemen
+              Info Sub-Dept
               <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>

@@ -27,8 +27,10 @@ import {
 import { requireUser } from "@/lib/auth";
 import {
   DAY_LABELS,
+  SUB_DEPARTMENT_NAMES,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
+  normalizeTaskPriority,
   type TaskStatus,
 } from "@/lib/constants";
 import {
@@ -245,8 +247,8 @@ export default async function DashboardPage({
 
   const activeTasks = allTasks.filter((task) => task.status !== "approved");
 
-  const highPriorityTasks = [...activeTasks]
-    .filter((task) => task.priority === "high")
+  const deepWorkTasks = [...activeTasks]
+    .filter((task) => normalizeTaskPriority(task.priority) === "deep")
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 6);
 
@@ -306,12 +308,15 @@ export default async function DashboardPage({
     .filter((task) => task.status === "submitted")
     .slice(0, 4);
 
+  const subDeptOrder = (name: string) => {
+    const index = SUB_DEPARTMENT_NAMES.indexOf(
+      name as (typeof SUB_DEPARTMENT_NAMES)[number],
+    );
+    return index === -1 ? SUB_DEPARTMENT_NAMES.length : index;
+  };
+
   const departmentPerformance = [...departments]
-    .sort(
-      (a, b) =>
-        ["Finance", "Accounting", "Tax", "Warehouse"].indexOf(a.name) -
-        ["Finance", "Accounting", "Tax", "Warehouse"].indexOf(b.name),
-    )
+    .sort((a, b) => subDeptOrder(a.name) - subDeptOrder(b.name))
     .map((department, index) => {
       const members = staff.filter(
         (member) => member.departmentId === department.id,
@@ -381,7 +386,7 @@ export default async function DashboardPage({
         title={greeting}
         description={
           user.role === "HOD"
-            ? "Ringkasan performa seluruh departemen, antrean validasi, dan prioritas minggu ini."
+            ? "Ringkasan performa seluruh Sub-Dept di bawah Dept. Business Operation, antrean validasi, dan prioritas minggu ini."
             : user.role === "SPV"
               ? "Pantau beban kerja tim, validasi laporan, dan capaian KPI anggota Anda."
               : "Lihat tugas minggu ini, status pekerjaan, dan skor KPI Anda."
@@ -647,26 +652,26 @@ export default async function DashboardPage({
 
           <div className="grid gap-5 xl:grid-cols-12">
             <Panel
-              title="Tugas Prioritas (High Priority)"
-              description="Tugas aktif berprioritas tinggi lintas minggu."
+              title="Tugas Prioritas (Deep Work)"
+              description="Tugas aktif Deep Work lintas minggu."
               action={
-                <span className="pill bg-rose-50 text-rose-700 ring-rose-200">
-                  {highPriorityTasks.length}
+                <span className="pill bg-aei-navy/10 text-aei-navy ring-aei-navy/20">
+                  {deepWorkTasks.length}
                 </span>
               }
               className="xl:col-span-4"
             >
-              {highPriorityTasks.length > 0 ? (
+              {deepWorkTasks.length > 0 ? (
                 <div className="space-y-2">
-                  {highPriorityTasks.map((task) => {
+                  {deepWorkTasks.map((task) => {
                     const deadline = getDeadlineInfo(task.dueDate);
                     return (
                       <Link
                         key={task.id}
                         href={`/weekly?week=${task.week}`}
-                        className="flex items-start gap-2.5 rounded-xl border border-slate-100 p-2.5 transition hover:border-rose-200 hover:bg-rose-50/30"
+                        className="flex items-start gap-2.5 rounded-xl border border-slate-100 p-2.5 transition hover:border-aei-navy/20 hover:bg-aei-navy/[0.03]"
                       >
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-aei-navy/10 text-aei-navy ring-1 ring-inset ring-aei-navy/10">
                           <ListTodo className="h-3.5 w-3.5" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -692,8 +697,8 @@ export default async function DashboardPage({
               ) : (
                 <EmptyState
                   icon={CheckCircle2}
-                  title="Tidak ada tugas high priority"
-                  description="Semua tugas berprioritas tinggi sudah selesai."
+                  title="Tidak ada tugas Deep Work"
+                  description="Semua tugas Deep Work sudah selesai atau belum ada yang dibuat."
                 />
               )}
             </Panel>
@@ -849,12 +854,12 @@ export default async function DashboardPage({
                 <div>
                   <h2 className="text-sm font-bold text-ink-900">
                     {user.role === "HOD"
-                      ? "Perbandingan KPI Departemen"
+                      ? "Perbandingan KPI Sub-Dept"
                       : "Performa Anggota Tim"}
                   </h2>
                   <p className="mt-1 text-xs text-ink-400">
                     {user.role === "HOD"
-                      ? "Rata-rata skor KPI staff per departemen pada minggu berjalan."
+                      ? "Rata-rata skor KPI staff per Sub-Dept pada minggu berjalan."
                       : "Skor KPI staff berdasarkan tugas minggu berjalan."}
                   </p>
                 </div>
@@ -901,7 +906,7 @@ export default async function DashboardPage({
                   <EmptyState
                     icon={Users}
                     title="Belum ada data staff"
-                    description="Mulai tambahkan anggota tim di menu Manajemen User agar KPI departemen dapat dihitung."
+                    description="Mulai tambahkan anggota tim di menu Manajemen User agar KPI Sub-Dept dapat dihitung."
                   />
                 )
               ) : rankedStaff.length > 0 ? (

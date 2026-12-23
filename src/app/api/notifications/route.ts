@@ -85,7 +85,7 @@ function toAnnouncementItem(
     message: `Info baru dari ${announcement.authorName}`,
     href: "/announcements",
     authorName: announcement.authorName,
-    departmentName: announcement.departmentName ?? "Semua Departemen",
+    departmentName: announcement.departmentName ?? "Semua Sub-Dept",
     createdAt: announcement.createdAt.toISOString(),
   };
 }

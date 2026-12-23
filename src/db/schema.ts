@@ -114,7 +114,7 @@ export const tasks = pgTable(
     title: text("title").notNull(),
     description: text("description"),
     status: text("status").$type<TaskStatus>().notNull().default("todo"),
-    priority: text("priority").$type<TaskPriority>().notNull().default("medium"),
+    priority: text("priority").$type<TaskPriority>().notNull().default("batch"),
     departmentId: integer("department_id")
       .notNull()
       .references(() => departments.id, { onDelete: "cascade" }),

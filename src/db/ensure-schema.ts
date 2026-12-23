@@ -56,7 +56,7 @@ const statements = [
     title text NOT NULL,
     description text,
     status text NOT NULL DEFAULT 'todo',
-    priority text NOT NULL DEFAULT 'medium',
+    priority text NOT NULL DEFAULT 'batch',
     department_id integer NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
     assignee_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     creator_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,

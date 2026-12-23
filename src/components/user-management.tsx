@@ -58,7 +58,7 @@ type CredentialInfo = {
 };
 
 const roleStyles: Record<"SPV" | "STAFF", string> = {
-  SPV: "bg-brand-50 text-brand-700 ring-brand-200",
+  SPV: "bg-aei-navy/10 text-aei-navy ring-aei-navy/20",
   STAFF: "bg-slate-50 text-slate-600 ring-slate-200",
 };
 
@@ -85,7 +85,10 @@ function DepartmentPicker({
   if (role === "SPV") {
     return (
       <div>
-        <span className="field-label">Departemen yang dikelola</span>
+        <span className="field-label">Sub-Dept yang dikelola</span>
+        <p className="mb-2 text-[10px] text-slate-400">
+          Dept. Business Operation
+        </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {departments.map((department) => {
             const checked = selected.includes(department.id);
@@ -94,8 +97,8 @@ function DepartmentPicker({
                 key={department.id}
                 className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
                   checked
-                    ? "border-brand-300 bg-brand-50 text-brand-800"
-                    : "border-slate-200 bg-white text-ink-600 hover:bg-slate-50"
+                    ? "border-aei-navy/30 bg-aei-navy/5 text-aei-navy"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 <input
@@ -108,7 +111,7 @@ function DepartmentPicker({
                         : selected.filter((id) => id !== department.id),
                     )
                   }
-                  className="h-3.5 w-3.5 rounded border-slate-300 accent-brand-600"
+                  className="h-3.5 w-3.5 rounded border-slate-300 accent-aei-navy"
                 />
                 {department.name}
               </label>
@@ -122,7 +125,7 @@ function DepartmentPicker({
   return (
     <div>
       <label htmlFor="department-select" className="field-label">
-        Departemen
+        Sub-Dept
       </label>
       <select
         id="department-select"
@@ -132,7 +135,7 @@ function DepartmentPicker({
         className="select"
       >
         <option value="" disabled>
-          Pilih departemen
+          Pilih Sub-Dept
         </option>
         {departments.map((department) => (
           <option key={department.id} value={department.id}>
@@ -140,6 +143,9 @@ function DepartmentPicker({
           </option>
         ))}
       </select>
+      <p className="mt-1 text-[10px] text-slate-400">
+        Sub-Dept di bawah Dept. Business Operation.
+      </p>
     </div>
   );
 }
@@ -308,8 +314,8 @@ function AddUserForm({
         onChange={setDepartmentIds}
       />
 
-      <div className="rounded-xl bg-brand-50 p-3 text-[11px] leading-relaxed text-brand-800 ring-1 ring-inset ring-brand-100">
-        Password sementara <span className="font-bold">Anemone123!</span> akan
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
+        Password sementara <span className="font-semibold text-slate-700">Anemone123!</span>{" "}
         dibuat otomatis. User wajib membuat password pribadi saat login pertama.
       </div>
 
@@ -752,8 +758,8 @@ export function UserManagement({
             </h2>
             <p className="mt-1 text-xs text-ink-400">
               {isHod
-                ? "Kelola seluruh SPV dan Staff lintas departemen."
-                : "Lihat dan tambahkan Staff pada departemen yang Anda kelola."}
+                ? "Kelola seluruh SPV dan Staff lintas Sub-Dept di bawah Dept. Business Operation."
+                : "Lihat dan tambahkan Staff pada Sub-Dept yang Anda kelola."}
             </p>
           </div>
           <button
@@ -773,7 +779,7 @@ export function UserManagement({
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama, email, atau departemen..."
+                placeholder="Cari nama, email, atau Sub-Dept..."
                 className="input h-9 bg-white pl-10 text-xs"
               />
             </div>
@@ -812,7 +818,7 @@ export function UserManagement({
                   <th className="table-head">User</th>
                   <th className="table-head">Role</th>
                   <th className="table-head">Entitas</th>
-                  <th className="table-head">Departemen</th>
+                  <th className="table-head">Sub-Dept</th>
                   <th className="table-head">Status</th>
                   <th className="table-head">Keamanan</th>
                   {isHod ? (
@@ -971,7 +977,7 @@ export function UserManagement({
               description={
                 isHod
                   ? "Tambahkan SPV atau Staff melalui tombol Tambah User untuk mulai mengelola tim."
-                  : "Tambahkan Staff pada departemen yang Anda kelola melalui tombol Tambah Staff."
+                  : "Tambahkan Staff pada Sub-Dept yang Anda kelola melalui tombol Tambah Staff."
               }
             />
           </div>
@@ -1011,7 +1017,7 @@ export function UserManagement({
         open={editingUser !== null}
         onClose={() => setEditingUser(null)}
         title="Edit Profil User"
-        description="Perbarui role, departemen, jabatan, atau status akun."
+        description="Perbarui role, Sub-Dept, jabatan, atau status akun."
         size="md"
       >
         {editingUser ? (
@@ -1124,8 +1130,8 @@ export function UserManagement({
       <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-[11px] leading-relaxed text-ink-500">
         <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
         {isHod
-          ? "HOD dapat mengelola seluruh departemen. Perubahan role SPV akan memperbarui cakupan departemennya."
-          : "Akses SPV dibatasi pada departemen yang tercatat di pemetaan SPV. Hubungi HOD untuk perubahan role atau status akun."}
+          ? "HOD dapat mengelola seluruh Sub-Dept di bawah Dept. Business Operation. Perubahan role SPV akan memperbarui cakupan Sub-Dept-nya."
+          : "Akses SPV dibatasi pada Sub-Dept yang tercatat di pemetaan SPV. Hubungi HOD untuk perubahan role atau status akun."}
         <Mail className="ml-auto mt-0.5 hidden h-4 w-4 shrink-0 text-ink-300 sm:block" />
       </div>
     </div>

@@ -8,14 +8,18 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { TASK_STATUS_LABELS, type TaskStatus } from "@/lib/constants";
+import {
+  TASK_STATUS_LABELS,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/constants";
 import { cn, todayIsoDate } from "@/lib/utils";
 
 export type CalendarTask = {
   id: number;
   title: string;
   status: TaskStatus;
-  priority: "low" | "medium" | "high";
+  priority: TaskPriority;
   dueDate: string;
   departmentId: number;
   departmentName: string;
@@ -143,7 +147,7 @@ export function WorkCalendar({
           </span>
           <div>
             <h2 className="text-sm font-bold text-ink-900">
-              Kalender Kerja Lintas Departemen
+              Kalender Kerja Lintas Sub-Dept
             </h2>
             <p className="text-[11px] text-ink-400">
               Sinkron dari tugas Weekly Board (Staff, SPV, HOD).
@@ -154,14 +158,14 @@ export function WorkCalendar({
         <div className="flex flex-wrap items-center gap-2">
           {departments.length > 0 ? (
             <div className="relative">
-              <Filter className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-400" />
+              <Filter className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
               <select
                 value={departmentFilter}
                 onChange={(event) => setDepartmentFilter(event.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-white pl-7 pr-2 text-[11px] font-semibold text-ink-600 outline-none focus:border-brand-400"
-                aria-label="Filter departemen kalender"
+                className="h-8 rounded-lg border border-slate-200 bg-white pl-7 pr-2 text-[11px] font-semibold text-ink-600 outline-none transition focus:border-aei-teal focus:ring-2 focus:ring-aei-teal/10"
+                aria-label="Filter sub-dept kalender"
               >
-                <option value="all">Semua Dept</option>
+                <option value="all">Semua Sub-Dept</option>
                 {departments.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
@@ -175,7 +179,7 @@ export function WorkCalendar({
             <select
               value={entityFilter}
               onChange={(event) => setEntityFilter(event.target.value)}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-ink-600 outline-none focus:border-brand-400"
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-ink-600 outline-none transition focus:border-aei-teal focus:ring-2 focus:ring-aei-teal/10"
               aria-label="Filter entitas kalender"
             >
               <option value="all">Semua Entitas</option>

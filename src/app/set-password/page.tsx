@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AeiLogo } from "@/components/AeiLogo";
 import { SetPasswordForm } from "@/components/set-password-form";
 import { requireUser } from "@/lib/auth";
+import { APP_SUBTITLE } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Buat Password Baru",
@@ -52,7 +53,7 @@ export default async function SetPasswordPage() {
         </div>
 
         <p className="mt-5 text-center text-[10px] text-ink-400">
-          Business Operations Department • PT Anemone Educipta Investa
+          {APP_SUBTITLE}
         </p>
       </div>
     </main>

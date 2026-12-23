@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
-import type { TaskStatus } from "@/lib/constants";
+import { normalizeTaskPriority, type TaskStatus } from "@/lib/constants";
 import { isValidHttpUrl, validateAttachmentDataUrl } from "@/lib/uploads";
 import { isValidIsoDate } from "@/lib/utils";
 
@@ -69,6 +69,9 @@ export async function PATCH(
       );
     }
     const status = statusValue as TaskStatus;
+    const priority = normalizeTaskPriority(
+      typeof body.priority === "string" ? body.priority : task.priority,
+    );
 
     const notes =
       typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) : "";
@@ -140,6 +143,7 @@ export async function PATCH(
       .update(tasks)
       .set({
         status,
+        priority,
         notes: notes || null,
         // evidence_url dipertahankan untuk kompatibilitas data lama.
         proofLink: effectiveLink || null,
@@ -188,7 +192,7 @@ export async function PATCH(
 
     if (!(await canManageDepartment(user, task.departmentId))) {
       return NextResponse.json(
-        { error: "Tugas ini berada di luar departemen yang Anda kelola." },
+        { error: "Tugas ini berada di luar Sub-Dept yang Anda kelola." },
         { status: 403 },
       );
     }

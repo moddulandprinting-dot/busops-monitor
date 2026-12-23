@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { spvDepartments, tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
-import { TASK_PRIORITIES, type TaskPriority } from "@/lib/constants";
+import { normalizeTaskPriority } from "@/lib/constants";
 import { getDueDate, isValidIsoDate } from "@/lib/utils";
 
 export async function POST(request: Request) {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const description =
     typeof body.description === "string" ? body.description.trim() : "";
   const priorityValue =
-    typeof body.priority === "string" ? body.priority : "medium";
+    typeof body.priority === "string" ? body.priority : "batch";
   const dueDateValue =
     typeof body.dueDate === "string" ? body.dueDate.trim() : "";
 
@@ -74,11 +74,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const priority = (
-    TASK_PRIORITIES as readonly string[]
-  ).includes(priorityValue)
-    ? (priorityValue as TaskPriority)
-    : "medium";
+  // Menerima nilai baru (deep/batch) maupun nilai lama (high/medium/low).
+  const priority = normalizeTaskPriority(priorityValue);
 
   // HOD boleh menugaskan ke SPV maupun STAFF. SPV hanya boleh menugaskan
   // ke STAFF pada departemen yang dikelolanya, atau ke dirinya sendiri untuk
@@ -122,7 +119,7 @@ export async function POST(request: Request) {
 
   if (!departmentId) {
     return NextResponse.json(
-      { error: "Penerima tugas belum memiliki departemen." },
+      { error: "Penerima tugas belum memiliki Sub-Dept." },
       { status: 400 },
     );
   }
@@ -130,7 +127,7 @@ export async function POST(request: Request) {
   // Tugas mandiri STAFF wajib berada pada departemen miliknya sendiri.
   if (user.role === "STAFF" && departmentId !== user.departmentId) {
     return NextResponse.json(
-      { error: "Tugas mandiri harus berada pada departemen Anda sendiri." },
+      { error: "Tugas mandiri harus berada pada Sub-Dept Anda sendiri." },
       { status: 403 },
     );
   }
@@ -139,7 +136,7 @@ export async function POST(request: Request) {
   // departemen; STAFF dan SPV diizinkan membuat tugas untuk dirinya sendiri.
   if (!isSelfAssignment && !(await canManageDepartment(user, departmentId))) {
     return NextResponse.json(
-      { error: "Anda tidak memiliki akses ke departemen penerima tugas." },
+      { error: "Anda tidak memiliki akses ke Sub-Dept penerima tugas." },
       { status: 403 },
     );
   }

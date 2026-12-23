@@ -52,9 +52,9 @@ export default function LoginPage() {
               Kelola pekerjaan mingguan. Ukur performa dengan jelas.
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-300">
-              Workspace terpadu untuk HOD, SPV, dan staff Business Operations
-              Department PT Anemone Educipta Investa dalam merencanakan tugas,
-              melakukan validasi, dan memantau KPI.
+              Workspace terpadu untuk HOD, SPV, dan staff Dept. Business
+              Operation · PT Anemone Educipta Investa dalam merencanakan
+              tugas, melakukan validasi, dan memantau KPI.
             </p>
 
             <div className="mt-10 space-y-3">

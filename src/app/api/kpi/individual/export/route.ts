@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     "Email",
     "Role",
     "Entitas",
-    "Departemen",
+    "Sub-Dept",
     "Role Group",
     "KPI",
     "Pilar",

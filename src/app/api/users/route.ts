@@ -117,13 +117,13 @@ export async function POST(request: Request) {
   const departmentIds = parseDepartmentIds(body);
   if (departmentIds.length === 0) {
     return NextResponse.json(
-      { error: "Departemen wajib dipilih." },
+      { error: "Sub-Dept wajib dipilih." },
       { status: 400 },
     );
   }
   if (role === "STAFF" && departmentIds.length !== 1) {
     return NextResponse.json(
-      { error: "Staff harus memiliki tepat satu departemen." },
+      { error: "Staff harus memiliki tepat satu Sub-Dept." },
       { status: 400 },
     );
   }
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
     )
   ) {
     return NextResponse.json(
-      { error: "Anda tidak memiliki akses ke departemen tersebut." },
+      { error: "Anda tidak memiliki akses ke Sub-Dept tersebut." },
       { status: 403 },
     );
   }

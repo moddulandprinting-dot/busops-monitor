@@ -128,7 +128,7 @@ export async function POST(request: Request) {
           error:
             currentUser.role === "HOD"
               ? "HOD hanya dapat menginput realisasi KPI SPV."
-              : "SPV hanya dapat menginput realisasi KPI Staff di departemen yang dikelola.",
+              : "SPV hanya dapat menginput realisasi KPI Staff di Sub-Dept yang dikelola.",
         },
         { status: 403 },
       );

@@ -121,7 +121,10 @@ export function ProfileEditor({
               <p className="text-sm font-bold text-ink-900">{name || user.name}</p>
               <p className="text-[11px] text-ink-400">
                 {user.roleLabel}
-                {user.departmentName ? ` · ${user.departmentName}` : ""}
+                {user.departmentName
+                  ? ` · Sub-Dept ${user.departmentName}`
+                  : " · Seluruh Sub-Dept"}
+                {" · Dept. Business Operation"}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink-600 shadow-sm ring-1 ring-inset ring-slate-200 transition hover:bg-slate-50">

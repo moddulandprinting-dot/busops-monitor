@@ -62,7 +62,7 @@ export default async function KpiDepartmentPage({
       <PageHeader
         eyebrow="KPI Architecture v2.0 · Business Operations Workspace"
         title="KPI Department"
-        description="Scorecard 7 KPI Department 2027, ringkasan tiga pilar strategis, dan prioritas tindak lanjut berdasarkan realisasi bulanan."
+        description="Scorecard KPI Dept. Business Operation (gabungan seluruh Sub-Dept: Finance, Accounting, Tax, Warehouse), ringkasan tiga pilar strategis, dan prioritas tindak lanjut berdasarkan realisasi bulanan."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <form
@@ -97,6 +97,10 @@ export default async function KpiDepartmentPage({
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
         <span className="pill bg-aei-navy text-white ring-aei-navy">
+          <Building2 className="h-3 w-3" />
+          Dept. Business Operation
+        </span>
+        <span className="pill bg-aei-teal/10 text-aei-teal ring-aei-teal/20">
           <CalendarDays className="h-3 w-3" />
           Periode {formatPeriodLabel(month)} ({month})
         </span>
@@ -323,7 +327,7 @@ export default async function KpiDepartmentPage({
                       {item.definition.name}
                     </p>
                     <p className="mt-1 text-[10px] text-ink-400">
-                      {item.definition.department ?? "-"} ·{" "}
+                      Sub-Dept {item.definition.department ?? "-"} ·{" "}
                       {item.definition.pilar ?? "Tanpa Pilar"} · Bobot{" "}
                       {item.weight}%
                     </p>
@@ -388,7 +392,7 @@ export default async function KpiDepartmentPage({
               <thead className="border-b border-slate-100 bg-slate-50/60">
                 <tr>
                   <th className="table-head w-64">KPI</th>
-                  <th className="table-head">Departemen</th>
+                  <th className="table-head">Sub-Dept</th>
                   <th className="table-head">Target</th>
                   <th className="table-head">Bobot</th>
                   <th className="table-head">Realisasi</th>
@@ -514,6 +518,8 @@ export default async function KpiDepartmentPage({
                               : null
                           }
                           periodMonth={month}
+                          targetName="Dept. Business Operation"
+                          hideEvidenceUrl
                         />
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-400">

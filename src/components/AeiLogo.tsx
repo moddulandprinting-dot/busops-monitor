@@ -53,19 +53,28 @@ export function AeiLogo({
         className,
       )}
     >
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center justify-center",
-          onDark && cn("rounded-xl bg-white shadow-sm", dimension.tile),
-        )}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+      {onDark ? (
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center justify-center rounded-xl bg-white shadow-sm",
+            dimension.tile,
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-busops.png"
+            alt="Business Operations Workspace"
+            className={cn("h-auto object-contain", dimension.mark)}
+          />
+        </span>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src="/logo-busops.png"
-          alt="Business Operations Department"
-          className={cn("h-auto object-contain", dimension.mark)}
+          alt="Business Operations Workspace"
+          className={cn("h-auto shrink-0 object-contain", dimension.mark)}
         />
-      </span>
+      )}
 
       {showText ? (
         <span className="min-w-0">

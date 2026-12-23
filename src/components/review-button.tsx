@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Modal } from "@/components/ui/modal";
+import type { TaskPriority } from "@/lib/constants";
 import {
   ATTACHMENT_ACCEPT,
   MAX_ATTACHMENT_BYTES,
@@ -38,7 +39,7 @@ type ReviewTask = {
   evidenceFileUrl: string | null;
   evidenceFileName: string | null;
   notes: string | null;
-  priority: "low" | "medium" | "high";
+  priority: TaskPriority;
 };
 
 export function ReviewButton({ task }: { task: ReviewTask }) {
@@ -132,7 +133,7 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
         size="md"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+          <div className="rounded-xl border border-slate-200 p-4">
             <div className="grid gap-2 text-[11px] text-ink-500 sm:grid-cols-2">
               <p className="flex items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5 text-ink-400" />
@@ -143,10 +144,11 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
                 Disubmit: <span className="font-semibold text-ink-700">{task.submittedLabel}</span>
               </p>
               <p className="sm:col-span-2">
-                Departemen:{" "}
+                Sub-Dept:{" "}
                 <span className="font-semibold text-ink-700">
                   {task.departmentName}
                 </span>
+                <span className="text-ink-400"> · Dept. Business Operation</span>
               </p>
             </div>
 
@@ -340,8 +342,8 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
             />
           </div>
 
-          <div className="rounded-xl border border-dashed border-slate-200 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <ImagePlus className="h-3.5 w-3.5" />
               Lampiran petunjuk revisi
               <span className="font-normal normal-case text-ink-400">

@@ -104,15 +104,15 @@ function NavContent({
 
   return (
     <>
-      <div className="px-5 pb-7 pt-6">
-        <AeiLogo size="sm" onDark />
-        <p className="mt-3 pl-1 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-300">
+      <div className="px-5 pb-6 pt-6">
+        <AeiLogo size="sm" />
+        <p className="mt-3 pl-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
           Business Operations Workspace
         </p>
       </div>
 
       <div className="px-3">
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500">
+        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
           Workspace
         </p>
         <nav className="space-y-1">
@@ -126,23 +126,23 @@ function NavContent({
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out",
                   active
-                    ? "bg-white/10 text-white shadow-sm ring-1 ring-white/10"
-                    : "text-ink-300 hover:bg-white/5 hover:text-white",
+                    ? "animate-fade-in bg-aei-navy text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-aei-navy",
                 )}
               >
                 <Icon
                   className={cn(
-                    "h-[18px] w-[18px]",
+                    "h-[18px] w-[18px] transition-colors duration-200",
                     active
-                      ? "text-brand-300"
-                      : "text-ink-400 group-hover:text-ink-200",
+                      ? "text-white"
+                      : "text-slate-400 group-hover:text-aei-navy",
                   )}
                 />
                 <span className="flex-1">{item.label}</span>
                 {active ? (
-                  <ChevronRight className="h-4 w-4 text-brand-300" />
+                  <ChevronRight className="h-4 w-4 text-white/80" />
                 ) : null}
               </Link>
             );
@@ -150,38 +150,43 @@ function NavContent({
         </nav>
       </div>
 
-      <div className="mx-3 mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
-        <div className="flex items-center gap-2 text-brand-300">
+      <div className="mx-3 mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <div className="flex items-center gap-2 text-aei-teal">
           <ShieldCheck className="h-4 w-4" />
           <p className="text-[11px] font-bold uppercase tracking-wider">
             {ROLE_LABELS[user.role]}
           </p>
         </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-400">
-          {user.departmentName ?? "Seluruh departemen"}
+        <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-600">
+          {user.departmentName ?? "Seluruh Sub-Dept"}
+        </p>
+        <p className="mt-0.5 text-[10px] text-slate-400">
+          Dept. Business Operation
         </p>
       </div>
 
       <div className="mt-auto p-3">
-        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="flex items-center gap-2.5">
             <Avatar
               name={user.name}
               initials={initials(user.name)}
               src={user.avatarUrl}
               size="sm"
-              className="ring-2 ring-white/10"
+              className="ring-2 ring-white"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">
+              <p className="truncate text-xs font-semibold text-slate-800">
                 {user.name}
               </p>
-              <p className="truncate text-[10px] text-ink-400">{user.email}</p>
+              <p className="truncate text-[10px] text-slate-500">
+                {user.email}
+              </p>
             </div>
             <button
               type="button"
               onClick={onChangePassword}
-              className="rounded-lg p-2 text-ink-400 transition hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-aei-navy"
               aria-label="Ubah password"
               title="Ubah password"
             >
@@ -190,7 +195,7 @@ function NavContent({
             <form action="/api/auth/logout" method="post">
               <button
                 type="submit"
-                className="rounded-lg p-2 text-ink-400 transition hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-aei-navy"
                 aria-label="Keluar"
                 title="Keluar"
               >
@@ -235,11 +240,11 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-aei-navy/60 backdrop-blur-sm"
           />
-          <aside className="relative z-10 flex h-full w-[286px] animate-fade-in flex-col bg-aei-navy shadow-2xl">
+          <aside className="relative z-10 flex h-full w-[286px] animate-fade-in flex-col border-r border-slate-200 bg-white shadow-2xl">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="absolute right-3 top-4 rounded-lg p-2 text-ink-400 hover:bg-white/10 hover:text-white"
+              className="absolute right-3 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-aei-navy"
               aria-label="Tutup menu"
             >
               <X className="h-5 w-5" />
@@ -257,7 +262,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
         </div>
       ) : null}
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/5 bg-aei-navy lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-slate-200 bg-white lg:flex">
         <NavContent
           user={user}
           pathname={pathname}

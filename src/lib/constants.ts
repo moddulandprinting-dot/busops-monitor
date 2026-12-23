@@ -1,7 +1,16 @@
 export const APP_NAME = "Business Operations Workspace";
-export const APP_DEPARTMENT = "Business Operations Department";
+export const APP_DEPARTMENT = "Dept. Business Operation";
 export const APP_LEGAL_ENTITY = "PT Anemone Educipta Investa";
 export const APP_SUBTITLE = `${APP_DEPARTMENT} • ${APP_LEGAL_ENTITY}`;
+
+export const SUB_DEPARTMENT_LABEL = "Sub-Dept";
+export const SUB_DEPARTMENT_HINT = "Dept. Business Operation";
+export const SUB_DEPARTMENT_NAMES = [
+  "Finance",
+  "Accounting",
+  "Tax",
+  "Warehouse",
+] as const;
 
 export const ROLES = ["HOD", "SPV", "STAFF"] as const;
 export type Role = (typeof ROLES)[number];
@@ -101,14 +110,27 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   revision: "Revisi",
 };
 
-export const TASK_PRIORITIES = ["low", "medium", "high"] as const;
+export const TASK_PRIORITIES = ["deep", "batch"] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
+/** Nilai prioritas lama yang masih tersimpan di database. */
+export type LegacyTaskPriority = "low" | "medium" | "high";
+
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
+  deep: "Deep Work",
+  batch: "Batch Work",
 };
+
+/**
+ * Kompatibilitas data lama tanpa mengubah isi database:
+ * High -> Deep Work, Medium/Low -> Batch Work.
+ */
+export function normalizeTaskPriority(
+  value: string | null | undefined,
+): TaskPriority {
+  if (value === "deep" || value === "high") return "deep";
+  return "batch";
+}
 
 export const DAY_LABELS = [
   "Senin",

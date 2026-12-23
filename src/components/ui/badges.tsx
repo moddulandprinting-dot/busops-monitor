@@ -2,6 +2,7 @@ import type { TaskPriority, TaskStatus } from "@/lib/constants";
 import {
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
+  normalizeTaskPriority,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -14,9 +15,8 @@ const statusStyles: Record<TaskStatus, string> = {
 };
 
 const priorityStyles: Record<TaskPriority, string> = {
-  low: "bg-slate-50 text-slate-600 ring-slate-200",
-  medium: "bg-amber-50 text-amber-700 ring-amber-200",
-  high: "bg-rose-50 text-rose-700 ring-rose-200",
+  deep: "bg-aei-navy/10 text-aei-navy ring-aei-navy/20",
+  batch: "bg-slate-100 text-slate-700 ring-slate-200",
 };
 
 export function StatusBadge({
@@ -35,9 +35,10 @@ export function StatusBadge({
 }
 
 export function PriorityBadge({ priority }: { priority: TaskPriority }) {
+  const normalized = normalizeTaskPriority(priority);
   return (
-    <span className={cn("pill", priorityStyles[priority])}>
-      {TASK_PRIORITY_LABELS[priority]}
+    <span className={cn("pill", priorityStyles[normalized])}>
+      {TASK_PRIORITY_LABELS[normalized]}
     </span>
   );
 }

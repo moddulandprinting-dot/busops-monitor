@@ -1,6 +1,6 @@
 # Business Operations Workspace
 
-Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Business Operations Department, PT Anemone Educipta Investa. Mencakup dashboard eksekutif, weekly board Senin–Sabtu, daftar tugas dengan validasi SPV, serta monitoring dan ekspor KPI.
+Aplikasi full-stack Next.js untuk monitoring pekerjaan mingguan dan KPI Dept. Business Operation, PT Anemone Educipta Investa. Mencakup dashboard eksekutif, weekly board Senin–Sabtu, daftar tugas dengan validasi SPV, serta monitoring dan ekspor KPI.
 
 ## Stack
 
@@ -47,7 +47,7 @@ Semua password: `123456`
 
 | Role | Nama | Email | Cakupan |
 | --- | --- | --- | --- |
-| HOD | Bapak Hendra Wijaya | hendra.wijaya@corp.id | Semua departemen |
+| HOD | Bapak Hendra Wijaya | hendra.wijaya@corp.id | Semua Sub-Dept |
 | SPV | Ibu Clarissa Putri | clarissa.fin@corp.id | Finance & Tax |
 | SPV | Bapak Dimas Pratama | dimas.acc@corp.id | Accounting |
 | SPV | Bapak Bagus Santoso | bagus.wh@corp.id | Warehouse |
@@ -63,9 +63,9 @@ Semua password: `123456`
 ## Fitur
 
 - `/login` — form email/password, quick demo login per role, seed data.
-- `/dashboard` — metrik mingguan, perbandingan KPI departemen untuk HOD, tugas prioritas, antrean review.
+- `/dashboard` — metrik mingguan, perbandingan KPI Sub-Dept untuk HOD, tugas prioritas Deep Work, antrean review.
 - `/weekly` — matriks staff × Senin–Sabtu, penambahan tugas per sel oleh SPV/HOD, update status/catatan/bukti oleh staff.
-- `/tasks` — filter minggu, departemen, status, pencarian, serta modal validasi dan penilaian.
+- `/tasks` — filter minggu, Sub-Dept, prioritas, status, pencarian, serta modal validasi dan penilaian.
 - `/kpi` — skor KPI otomatis dan ekspor CSV.
 
 ## Rumus KPI

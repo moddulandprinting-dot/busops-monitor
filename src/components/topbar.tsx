@@ -4,7 +4,7 @@ import Link from "next/link";
 import { NotificationBell } from "@/components/notification-bell";
 import { Avatar } from "@/components/ui/avatar";
 import type { SessionUser } from "@/lib/auth";
-import { ROLE_LABELS } from "@/lib/constants";
+import { APP_DEPARTMENT, APP_NAME, ROLE_LABELS } from "@/lib/constants";
 import { getWeekOfMonth, initials } from "@/lib/utils";
 
 export function Topbar({ user }: { user: SessionUser }) {
@@ -18,11 +18,9 @@ export function Topbar({ user }: { user: SessionUser }) {
   return (
     <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b border-slate-200/80 bg-white/85 px-8 backdrop-blur-md lg:flex">
       <div className="flex items-center gap-2 text-sm text-ink-500">
-        <span className="font-semibold text-ink-800">
-          Business Operations Workspace
-        </span>
+        <span className="font-semibold text-ink-800">{APP_NAME}</span>
         <span className="text-ink-300">/</span>
-        <span>Business Operations Department</span>
+        <span>{APP_DEPARTMENT}</span>
       </div>
 
       <div className="flex items-center gap-5">

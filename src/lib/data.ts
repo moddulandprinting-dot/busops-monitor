@@ -5,6 +5,7 @@ import {
   ilike,
   inArray,
   or,
+  sql,
   type SQL,
 } from "drizzle-orm";
 
@@ -12,12 +13,19 @@ import { db } from "@/db";
 import { departments, kpiDefinitions, spvDepartments, tasks, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
-import type { BusinessEntity, Role, TaskStatus } from "@/lib/constants";
+import {
+  normalizeTaskPriority,
+  type BusinessEntity,
+  type Role,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/constants";
 
 export type TaskFilters = {
   week?: number;
   departmentId?: number;
   status?: TaskStatus;
+  priority?: TaskPriority;
   search?: string;
 };
 
@@ -26,11 +34,12 @@ export type TaskWithPeople = {
   title: string;
   description: string | null;
   status: TaskStatus;
-  priority: "low" | "medium" | "high";
+  priority: TaskPriority;
   departmentId: number;
   departmentName: string;
   assigneeId: number;
   assigneeName: string;
+  assigneeRole: Role;
   assigneeEntity: BusinessEntity | null;
   creatorId: number;
   week: number;
@@ -92,6 +101,12 @@ export async function getTasks(
     conditions.push(eq(tasks.departmentId, filters.departmentId));
   }
   if (filters.status) conditions.push(eq(tasks.status, filters.status));
+  if (filters.priority === "deep") {
+    // Termasuk nilai lama "high" agar data lama tetap tampil sebagai Deep Work.
+    conditions.push(sql`${tasks.priority} in ('deep', 'high')`);
+  } else if (filters.priority === "batch") {
+    conditions.push(sql`${tasks.priority} in ('batch', 'medium', 'low')`);
+  }
 
   const search = filters.search?.trim();
   if (search) {
@@ -114,6 +129,7 @@ export async function getTasks(
       departmentName: departments.name,
       assigneeId: tasks.assigneeId,
       assigneeName: users.name,
+      assigneeRole: users.role,
       assigneeEntity: users.entity,
       creatorId: tasks.creatorId,
       week: tasks.week,
@@ -144,7 +160,10 @@ export async function getTasks(
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(tasks.dueDate), asc(tasks.id));
 
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    priority: normalizeTaskPriority(row.priority),
+  }));
 }
 
 export async function getStaff(user: SessionUser): Promise<StaffMember[]> {

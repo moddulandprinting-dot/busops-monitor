@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileText,
   Link2,
+  ListFilter,
   Loader2,
   Paperclip,
   Plus,
@@ -31,6 +32,7 @@ import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
+  normalizeTaskPriority,
   type Role,
   type TaskPriority,
   type TaskStatus,
@@ -59,6 +61,7 @@ type BoardTask = {
   priority: TaskPriority;
   assigneeId: number;
   assigneeName: string;
+  assigneeRole: Role;
   creatorId: number;
   departmentId: number;
   departmentName: string;
@@ -141,7 +144,7 @@ function AddTaskForm({
   const [assigneeId, setAssigneeId] = useState(targetStaffId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [priority, setPriority] = useState<TaskPriority>("batch");
   const [dueDate, setDueDate] = useState(day.date);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -187,8 +190,8 @@ function AddTaskForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-3.5 py-2.5 text-xs font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
-        <CalendarDays className="h-4 w-4" />
+      <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-500">
+        <CalendarDays className="h-4 w-4 text-slate-400" />
         Week {week} · {day.label}, {day.short}
       </div>
 
@@ -236,17 +239,17 @@ function AddTaskForm({
         </div>
         <div>
           <label htmlFor="add-department" className="field-label">
-            Departemen
+            Sub-Dept
           </label>
           <input
             id="add-department"
             value={selectedMember?.departmentName ?? "-"}
             readOnly
             disabled
-            className="input cursor-not-allowed bg-slate-100 text-ink-500"
+            className="input cursor-not-allowed bg-slate-50 text-slate-500"
           />
           <p className="mt-1 text-[10px] text-ink-400">
-            Otomatis mengikuti departemen PIC.
+            Dept. Business Operation · otomatis mengikuti PIC.
           </p>
         </div>
         <div>
@@ -351,7 +354,8 @@ function TaskDetail({
   const canReview =
     (user.role === "HOD" || user.role === "SPV") &&
     task.assigneeId !== user.id &&
-    task.status === "submitted";
+    task.status === "submitted" &&
+    (user.role === "HOD" || task.assigneeRole !== "SPV");
 
   const initialStatus: TaskStatus =
     task.status === "revision" ? "in_progress" : task.status;
@@ -360,6 +364,9 @@ function TaskDetail({
     initialStatus === "approved" ? "submitted" : initialStatus,
   );
   const [notes, setNotes] = useState(task.notes ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(
+    normalizeTaskPriority(task.priority),
+  );
   const [proofLink, setProofLink] = useState(
     task.proofLink ?? task.evidenceUrl ?? "",
   );
@@ -418,6 +425,7 @@ function TaskDetail({
           action: "update",
           status,
           notes,
+          priority,
           proofLink,
           dueDate,
           evidenceFileUrl: fileUrl,
@@ -448,12 +456,15 @@ function TaskDetail({
               Mandiri
             </span>
           ) : null}
-          <span className="pill bg-white text-ink-600 ring-slate-200">
-            {task.priority === "high"
-              ? "Prioritas tinggi"
-              : task.priority === "medium"
-                ? "Prioritas sedang"
-                : "Prioritas rendah"}
+          <span
+            className={cn(
+              "pill",
+              normalizeTaskPriority(task.priority) === "deep"
+                ? "bg-aei-navy/10 text-aei-navy ring-aei-navy/20"
+                : "bg-slate-100 text-slate-700 ring-slate-200",
+            )}
+          >
+            {TASK_PRIORITY_LABELS[normalizeTaskPriority(task.priority)]}
           </span>
           <span
             className={cn(
@@ -465,7 +476,7 @@ function TaskDetail({
             {formatDateShort(task.dueDate)} · {deadline.label}
           </span>
           <span className="text-[11px] text-ink-400">
-            {task.departmentName} · {DAY_LABELS[task.dayOfWeek - 1]}
+            Sub-Dept {task.departmentName} · {DAY_LABELS[task.dayOfWeek - 1]}
           </span>
         </div>
         {task.description ? (
@@ -584,7 +595,7 @@ function TaskDetail({
           onSubmit={handleSubmit}
           className="space-y-4 border-t border-slate-100 pt-5"
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="task-status" className="field-label">
                 Status pekerjaan
@@ -600,6 +611,26 @@ function TaskDetail({
                 <option value="todo">To Do</option>
                 <option value="in_progress">In Progress</option>
                 <option value="submitted">Submitted</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="task-priority" className="field-label">
+                Prioritas
+              </label>
+              <select
+                id="task-priority"
+                value={priority}
+                onChange={(event) =>
+                  setPriority(event.target.value as TaskPriority)
+                }
+                className="select"
+              >
+                {TASK_PRIORITIES.map((item) => (
+                  <option key={item} value={item}>
+                    {TASK_PRIORITY_LABELS[item]}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -631,8 +662,8 @@ function TaskDetail({
             />
           </div>
 
-          <div className="rounded-xl border border-dashed border-slate-200 p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
+          <div className="rounded-xl border border-slate-200 p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <Paperclip className="h-3.5 w-3.5" />
               Bukti pendukung (pilih salah satu / keduanya)
             </p>
@@ -748,6 +779,9 @@ export function WeeklyBoard({
 }) {
   const router = useRouter();
   const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
+    "all",
+  );
   const [scope, setScope] = useState<"all" | "mine" | "team">("all");
   const [addTarget, setAddTarget] = useState<{
     staffId: number;
@@ -767,8 +801,10 @@ export function WeeklyBoard({
 
   const visibleTasks = scopedTasks.filter(
     (task) =>
-      departmentFilter === "all" ||
-      String(task.departmentId) === departmentFilter,
+      (departmentFilter === "all" ||
+        String(task.departmentId) === departmentFilter) &&
+      (priorityFilter === "all" ||
+        normalizeTaskPriority(task.priority) === priorityFilter),
   );
 
   const visibleStaff = staff.filter((member) => {
@@ -849,23 +885,42 @@ export function WeeklyBoard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <ListFilter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <select
+                value={priorityFilter}
+                onChange={(event) =>
+                  setPriorityFilter(event.target.value as "all" | TaskPriority)
+                }
+                className="h-9 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs font-semibold text-slate-600 outline-none transition hover:bg-slate-50 focus:border-aei-teal focus:ring-4 focus:ring-aei-teal/10 sm:w-auto"
+                aria-label="Filter prioritas"
+              >
+                <option value="all">Semua Prioritas</option>
+                {TASK_PRIORITIES.map((item) => (
+                  <option key={item} value={item}>
+                    {TASK_PRIORITY_LABELS[item]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            </div>
             {canFilterDepartments ? (
               <div className="relative">
-                <Building2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-600" />
+                <Building2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <select
                   value={departmentFilter}
                   onChange={(event) => setDepartmentFilter(event.target.value)}
-                  className="h-9 w-full appearance-none rounded-full border border-brand-200 bg-brand-50/60 pl-8 pr-8 text-xs font-semibold text-brand-800 outline-none transition hover:bg-brand-50 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 sm:w-auto"
-                  aria-label="Filter departemen"
+                  className="h-9 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs font-semibold text-slate-600 outline-none transition hover:bg-slate-50 focus:border-aei-teal focus:ring-4 focus:ring-aei-teal/10 sm:w-auto"
+                  aria-label="Filter sub-dept"
                 >
-                  <option value="all">Semua Dept</option>
+                  <option value="all">Semua Sub-Dept</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-600" />
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               </div>
             ) : null}
             <span className="hidden items-center gap-1.5 text-[10px] font-medium text-ink-400 md:flex">
@@ -881,7 +936,7 @@ export function WeeklyBoard({
               <thead>
                 <tr>
                   <th className="sticky left-0 z-20 w-56 border-b border-r border-slate-100 bg-slate-50/95 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-ink-400 backdrop-blur">
-                    Staff / Departemen
+                    Staff / Sub-Dept
                   </th>
                   {days.map((day) => (
                     <th
@@ -963,11 +1018,21 @@ export function WeeklyBoard({
                                         Mandiri
                                       </span>
                                     ) : null}
-                                    {task.priority === "high" ? (
-                                      <span className="ml-auto rounded bg-rose-50 px-1 py-0.5 text-[8px] font-bold uppercase text-rose-600">
-                                        High
-                                      </span>
-                                    ) : null}
+                                    <span
+                                      className={cn(
+                                        "ml-auto rounded px-1 py-0.5 text-[8px] font-bold uppercase tracking-wide",
+                                        normalizeTaskPriority(task.priority) ===
+                                          "deep"
+                                          ? "bg-aei-navy/10 text-aei-navy"
+                                          : "bg-slate-100 text-slate-500",
+                                      )}
+                                    >
+                                      {
+                                        TASK_PRIORITY_LABELS[
+                                          normalizeTaskPriority(task.priority)
+                                        ]
+                                      }
+                                    </span>
                                   </div>
                                   <span
                                     className={cn(
@@ -1020,13 +1085,13 @@ export function WeeklyBoard({
             <EmptyState
               icon={UserRound}
               title={
-                departmentFilter !== "all"
-                  ? "Tidak ada anggota atau tugas pada departemen ini"
+                departmentFilter !== "all" || priorityFilter !== "all"
+                  ? "Tidak ada anggota atau tugas dengan filter ini"
                   : "Belum ada staff dalam scope"
               }
               description={
-                departmentFilter !== "all"
-                  ? "Pilih departemen lain atau kembali ke Semua Dept."
+                departmentFilter !== "all" || priorityFilter !== "all"
+                  ? "Pilih Sub-Dept/prioritas lain atau kembali ke semua filter."
                   : "Tambahkan staff di menu Manajemen User agar jadwal mingguan dapat ditampilkan."
               }
             />
@@ -1040,7 +1105,7 @@ export function WeeklyBoard({
         title="Tambah Tugas Baru"
         description={
           targetStaff
-            ? `Untuk ${targetStaff.name} · ${targetStaff.departmentName}`
+            ? `Untuk ${targetStaff.name} · Sub-Dept ${targetStaff.departmentName}`
             : undefined
         }
         size="md"
@@ -1068,7 +1133,7 @@ export function WeeklyBoard({
         title={selectedTask?.title ?? "Detail Tugas"}
         description={
           selectedTask
-            ? `Ditugaskan kepada ${selectedTask.assigneeName} · ${selectedTask.departmentName}`
+            ? `Ditugaskan kepada ${selectedTask.assigneeName} · Sub-Dept ${selectedTask.departmentName}`
             : undefined
         }
         size="md"

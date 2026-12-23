@@ -36,7 +36,7 @@ export async function GET() {
     "Nama",
     "Email",
     "Role",
-    "Departemen",
+    "Sub-Dept",
     "Total Tugas",
     "Approved",
     "Completion Rate (%)",

@@ -11,6 +11,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { APP_SUBTITLE } from "@/lib/constants";
+
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -63,7 +65,7 @@ export function LoginForm() {
           Masuk ke workspace
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-500">
-          Business Operations Department • PT Anemone Educipta Investa
+          {APP_SUBTITLE}
         </p>
       </div>
 
@@ -142,7 +144,7 @@ export function LoginForm() {
       </form>
 
       <p className="mt-6 border-t border-slate-100 pt-4 text-center text-[10px] leading-relaxed text-ink-400">
-        Business Operations Department • PT Anemone Educipta Investa
+        {APP_SUBTITLE}
       </p>
     </div>
   );

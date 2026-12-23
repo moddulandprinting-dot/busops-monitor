@@ -256,7 +256,7 @@ export default async function KpiIndividualPage({
             </span>
           </div>
           <p className="mt-3 text-[11px] text-ink-400">
-            Sesuai cakupan role dan departemen Anda
+            Sesuai cakupan role dan Sub-Dept Anda
           </p>
         </div>
 
@@ -314,7 +314,7 @@ export default async function KpiIndividualPage({
           {user.role === "HOD"
             ? "HOD dapat menginput realisasi KPI SPV dan melihat seluruh scorecard Staff. Realisasi KPI Staff diinput oleh SPV."
             : user.role === "SPV"
-              ? "SPV dapat menginput realisasi KPI Staff pada departemen yang dikelola. KPI milik sendiri hanya dapat dilihat dan tidak dapat diinput sendiri."
+              ? "SPV dapat menginput realisasi KPI Staff pada Sub-Dept yang dikelola. KPI milik sendiri hanya dapat dilihat dan tidak dapat diinput sendiri."
               : "Anda hanya dapat melihat KPI milik sendiri. Input realisasi dilakukan oleh SPV untuk Staff dan HOD untuk SPV."}
         </p>
       </div>
@@ -466,7 +466,7 @@ export default async function KpiIndividualPage({
                                 {item.definition.name}
                               </p>
                               <p className="mt-1 text-[10px] text-ink-400">
-                                {item.definition.pilar ?? "Tanpa Pilar"} ·{" "}
+                                {item.definition.pilar ?? "Tanpa Pilar"} · Sub-Dept{" "}
                                 {item.definition.department ?? "-"}
                               </p>
                             </td>
@@ -641,7 +641,7 @@ export default async function KpiIndividualPage({
                       description={
                         target.roleGroup
                           ? `Role group ${KPI_ROLE_GROUP_LABELS[target.roleGroup] ?? target.roleGroup} belum memiliki master KPI. Jalankan POST /api/kpi-master/seed.`
-                          : "Departemen user belum dapat dipetakan ke role group KPI. Periksa departemen user."
+                          : "Sub-Dept user belum dapat dipetakan ke role group KPI. Periksa Sub-Dept user."
                       }
                     />
                   </div>
@@ -655,7 +655,7 @@ export default async function KpiIndividualPage({
           <EmptyState
             icon={Users}
             title="Belum ada anggota dalam scope KPI Individual"
-            description="Pastikan user aktif dan terpetakan ke departemen untuk menampilkan scorecard KPI."
+            description="Pastikan user aktif dan terpetakan ke Sub-Dept untuk menampilkan scorecard KPI."
           />
         </div>
       )}
