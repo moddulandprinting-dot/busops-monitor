@@ -8,7 +8,7 @@ import { ReviewButton, type ReviewTask } from "@/components/review-button";
 import { Avatar } from "@/components/ui/avatar";
 import { PriorityBadge, StatusBadge } from "@/components/ui/badges";
 import type { TaskPriority, TaskStatus } from "@/lib/constants";
-import { initials } from "@/lib/utils";
+import { initials, isInteractiveTarget } from "@/lib/utils";
 
 export type TaskRowData = {
   id: number;
@@ -55,10 +55,20 @@ export function TaskTableRow({
 
   return (
     <tr
-      onClick={rowClickable ? handleRowClick : undefined}
+      onClick={
+        rowClickable
+          ? (event) => {
+              if (isInteractiveTarget(event.target)) return;
+              handleRowClick();
+            }
+          : undefined
+      }
       onKeyDown={
         rowClickable
           ? (event) => {
+              // Hanya saat fokus berada di baris itu sendiri, bukan di
+              // input/tombol/link di dalamnya.
+              if (event.target !== event.currentTarget) return;
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 handleRowClick();

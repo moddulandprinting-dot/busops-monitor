@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { seedKpiMaster } from "@/db/kpi-seed";
+import { authorizeSeedRequest } from "@/lib/seed-access";
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+  const denied = await authorizeSeedRequest();
+  if (denied) return denied;
+
   try {
     const result = await seedKpiMaster();
     return NextResponse.json({

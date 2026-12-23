@@ -82,14 +82,14 @@ Skor Akhir = (50% × Completion Rate)
 ## API
 
 - `GET /api/health` — cek koneksi `SELECT 1` ke Neon.
-- `GET /api/seed` dan `POST /api/seed` — seed idempotent. Reset total: `/api/seed?force=true&confirm=RESET_BUSOPS_DEMO` atau body `{ "force": true, "resetConfirmation": "RESET_BUSOPS_DEMO" }`.
+- `GET /api/seed` dan `POST /api/seed` — seed idempotent (wajib login sebagai HOD, kecuali database masih kosong untuk bootstrap awal). Reset total: `/api/seed?reset=true` atau body `{ "reset": true }`.
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
 - `POST /api/tasks`
 - `PATCH /api/tasks/:id`
 - `GET /api/kpi/export`
 
-Middleware hanya membatasi halaman aplikasi (`/dashboard`, `/weekly`, `/tasks`, `/kpi`). `/login`, `/api/seed`, dan `/api/health` sengaja tetap dapat diakses.
+Middleware hanya membatasi halaman aplikasi (`/dashboard`, `/weekly`, `/tasks`, `/kpi`). `/login` dan `/api/health` sengaja tetap dapat diakses; `/api/seed` dilindungi oleh sesi HOD di dalam route-nya.
 
 ## Build & Lint
 
@@ -98,4 +98,4 @@ npm run lint
 npm run build
 ```
 
-> Catatan: reset seed tanpa autentikasi disediakan untuk kemudahan demo. Untuk deployment nyata, lindungi atau nonaktifkan jalur reset tersebut.
+> Catatan: seed/reset hanya dapat dijalankan oleh HOD yang login (atau saat database masih kosong). `AUTH_SECRET` wajib diset di production; tanpa itu aplikasi menolak membuat/verifikasi sesi.

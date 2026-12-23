@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seedDatabase } from "@/db/seed";
+import { authorizeSeedRequest } from "@/lib/seed-access";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ async function runSeed(reset: boolean) {
 }
 
 export async function GET(request: Request) {
+  const denied = await authorizeSeedRequest();
+  if (denied) return denied;
+
   const url = new URL(request.url);
   const reset =
     url.searchParams.get("reset") === "true" ||
@@ -40,6 +44,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await authorizeSeedRequest();
+  if (denied) return denied;
+
   const url = new URL(request.url);
   let reset =
     url.searchParams.get("reset") === "true" ||

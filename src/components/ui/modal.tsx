@@ -1,7 +1,8 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,15 @@ export function Modal({
   children: ReactNode;
   size?: "sm" | "md" | "lg";
 }) {
+  // `mounted` memastikan portal hanya dirender di client setelah hydration,
+  // sehingga tidak ada mismatch antara HTML server dan render client.
+  const [mounted, setMounted] = useState(false);
+  const titleId = useId();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
 
@@ -37,10 +47,22 @@ export function Modal({
     };
   }, [onClose, open]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4">
+  // Portal ke document.body: DOM modal keluar dari <tr>/<table> sehingga
+  // tidak ikut terpengaruh layout tabel maupun handler klik baris.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4"
+      // React synthetic event tetap bubble mengikuti pohon React meskipun
+      // DOM dipindah portal, jadi event di dalam modal wajib dihentikan di
+      // sini agar tidak memicu onClick <tr> yang membuka ulang modal.
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+        event.stopPropagation();
+      }}
+    >
       <button
         type="button"
         aria-label="Tutup modal"
@@ -50,7 +72,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
+        aria-labelledby={titleId}
         className={cn(
           "relative z-10 max-h-[92vh] w-full animate-fade-in overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-lift sm:p-6",
           size === "sm" && "sm:max-w-md",
@@ -61,7 +83,7 @@ export function Modal({
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h2
-              id="modal-title"
+              id={titleId}
               className="text-base font-bold tracking-tight text-ink-950"
             >
               {title}
@@ -83,6 +105,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

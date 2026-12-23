@@ -29,6 +29,15 @@ export type TaskFilters = {
   search?: string;
 };
 
+export type TaskQueryOptions = {
+  /**
+   * Set false untuk tidak memuat kolom lampiran Base64 (evidence_file_url,
+   * review_attachment_url) ketika isinya tidak dirender - misalnya pada
+   * ringkasan dashboard - agar TTFB tetap ringan.
+   */
+  includeAttachments?: boolean;
+};
+
 export type TaskWithPeople = {
   id: number;
   title: string;
@@ -77,9 +86,11 @@ export type StaffMember = {
 export async function getTasks(
   user: SessionUser,
   filters: TaskFilters = {},
+  options: TaskQueryOptions = {},
 ): Promise<TaskWithPeople[]> {
   const conditions: SQL[] = [];
   const departmentIds = await getScopedDepartmentIds(user);
+  const includeAttachments = options.includeAttachments !== false;
 
   if (user.role === "STAFF") {
     conditions.push(eq(tasks.assigneeId, user.id));
@@ -139,9 +150,13 @@ export async function getTasks(
       evidenceUrl: tasks.evidenceUrl,
       proofLink: tasks.proofLink,
       evidenceFileName: tasks.evidenceFileName,
-      evidenceFileUrl: tasks.evidenceFileUrl,
+      evidenceFileUrl: includeAttachments
+        ? tasks.evidenceFileUrl
+        : sql<string | null>`null`,
       reviewAttachmentName: tasks.reviewAttachmentName,
-      reviewAttachmentUrl: tasks.reviewAttachmentUrl,
+      reviewAttachmentUrl: includeAttachments
+        ? tasks.reviewAttachmentUrl
+        : sql<string | null>`null`,
       submittedAt: tasks.submittedAt,
       reviewedAt: tasks.reviewedAt,
       reviewerId: tasks.reviewerId,
@@ -166,18 +181,27 @@ export async function getTasks(
   }));
 }
 
-export async function getStaff(user: SessionUser): Promise<StaffMember[]> {
+function staffColumns(includeAvatar: boolean) {
+  return {
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    title: users.title,
+    departmentId: users.departmentId,
+    departmentName: departments.name,
+    avatarUrl: includeAvatar ? users.avatarUrl : sql<string | null>`null`,
+  };
+}
+
+export async function getStaff(
+  user: SessionUser,
+  options: { includeAvatar?: boolean } = {},
+): Promise<StaffMember[]> {
+  const includeAvatar = options.includeAvatar !== false;
+
   if (user.role === "STAFF") {
     const [row] = await db
-      .select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        title: users.title,
-        departmentId: users.departmentId,
-        departmentName: departments.name,
-        avatarUrl: users.avatarUrl,
-      })
+      .select(staffColumns(includeAvatar))
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))
       .where(eq(users.id, user.id))
@@ -189,15 +213,7 @@ export async function getStaff(user: SessionUser): Promise<StaffMember[]> {
   if (departmentIds.length === 0) return [];
 
   return db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      title: users.title,
-      departmentId: users.departmentId,
-      departmentName: departments.name,
-      avatarUrl: users.avatarUrl,
-    })
+    .select(staffColumns(includeAvatar))
     .from(users)
     .leftJoin(departments, eq(users.departmentId, departments.id))
     .where(
@@ -231,16 +247,18 @@ export type AssignableUser = {
   avatarUrl: string | null;
 };
 
-const assignableColumns = {
-  id: users.id,
-  name: users.name,
-  email: users.email,
-  title: users.title,
-  role: users.role,
-  departmentId: users.departmentId,
-  departmentName: departments.name,
-  avatarUrl: users.avatarUrl,
-};
+function assignableColumns(includeAvatar: boolean) {
+  return {
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    title: users.title,
+    role: users.role,
+    departmentId: users.departmentId,
+    departmentName: departments.name,
+    avatarUrl: includeAvatar ? users.avatarUrl : sql<string | null>`null`,
+  };
+}
 
 /**
  * Melengkapi nama departemen untuk user ber-role SPV yang tidak memiliki
@@ -289,11 +307,14 @@ async function fillSpvDepartmentLabels(
  */
 export async function getAssignableUsers(
   user: SessionUser,
-  options: { includeSelf?: boolean } = {},
+  options: { includeSelf?: boolean; includeAvatar?: boolean } = {},
 ): Promise<AssignableUser[]> {
+  const includeAvatar = options.includeAvatar !== false;
+  const columns = assignableColumns(includeAvatar);
+
   if (user.role === "STAFF") {
     const [row] = await db
-      .select(assignableColumns)
+      .select(columns)
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))
       .where(eq(users.id, user.id))
@@ -307,7 +328,7 @@ export async function getAssignableUsers(
       departmentIds.length === 0
         ? []
         : await db
-            .select(assignableColumns)
+            .select(columns)
             .from(users)
             .leftJoin(departments, eq(users.departmentId, departments.id))
             .where(
@@ -322,7 +343,7 @@ export async function getAssignableUsers(
     if (!options.includeSelf) return staffRows;
 
     const [selfRow] = await db
-      .select(assignableColumns)
+      .select(columns)
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))
       .where(eq(users.id, user.id))
@@ -335,7 +356,7 @@ export async function getAssignableUsers(
   }
 
   const rows = await db
-    .select(assignableColumns)
+    .select(columns)
     .from(users)
     .leftJoin(departments, eq(users.departmentId, departments.id))
     .where(

@@ -4,6 +4,20 @@ export function cn(
   return classes.filter(Boolean).join(" ");
 }
 
+const INTERACTIVE_SELECTOR =
+  "a, button, input, select, textarea, label, [role='button'], [contenteditable='true']";
+
+/**
+ * True bila event berasal dari elemen interaktif (link, tombol, input, dsb).
+ * Dipakai handler baris tabel agar klik pada aksi di dalam baris tidak ikut
+ * memicu aksi tingkat baris (mis. membuka modal).
+ */
+export function isInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element && target.closest(INTERACTIVE_SELECTOR) !== null
+  );
+}
+
 export function initials(name: string): string {
   return name
     .replace(/^(Bapak|Ibu|Mr|Mrs|Ms)\.?\s+/i, "")

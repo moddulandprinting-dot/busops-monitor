@@ -9,11 +9,22 @@ type SessionPayload = {
   exp: number;
 };
 
+const DEVELOPMENT_SECRET =
+  "busops-monitor-development-secret-change-this-in-production";
+
 function secret(): string {
-  return (
-    process.env.AUTH_SECRET ??
-    "busops-monitor-development-secret-change-this-in-production"
-  );
+  const value = process.env.AUTH_SECRET?.trim();
+  if (value) return value;
+
+  // Fallback hanya untuk development. Di production, secret statis yang
+  // diketahui publik memungkinkan pemalsuan cookie sesi.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "AUTH_SECRET belum diset. Isi environment variable AUTH_SECRET sebelum menjalankan aplikasi di production.",
+    );
+  }
+
+  return DEVELOPMENT_SECRET;
 }
 
 function sign(value: string): string {

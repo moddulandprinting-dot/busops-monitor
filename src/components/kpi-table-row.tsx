@@ -10,7 +10,7 @@ import {
   type KpiEntryStatus,
   type KpiScoringType,
 } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, isInteractiveTarget } from "@/lib/utils";
 
 function formatNumber(value: number | null, digits = 2): string {
   if (value === null) return "—";
@@ -114,7 +114,14 @@ export function KpiDepartmentRow({
 
   return (
     <tr
-      onClick={canEdit ? () => setOpen(true) : undefined}
+      onClick={
+        canEdit
+          ? (event) => {
+              if (isInteractiveTarget(event.target)) return;
+              setOpen(true);
+            }
+          : undefined
+      }
       className={`transition-colors hover:bg-slate-50/60 ${
         canEdit ? "cursor-pointer" : ""
       }`}
@@ -238,7 +245,14 @@ export function KpiIndividualRow({
 
   return (
     <tr
-      onClick={canEdit ? () => setOpen(true) : undefined}
+      onClick={
+        canEdit
+          ? (event) => {
+              if (isInteractiveTarget(event.target)) return;
+              setOpen(true);
+            }
+          : undefined
+      }
       className={`transition-colors hover:bg-slate-50/60 ${
         canEdit ? "cursor-pointer" : ""
       }`}

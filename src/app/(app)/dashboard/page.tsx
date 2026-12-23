@@ -173,7 +173,6 @@ export default async function DashboardPage({
   const periodMonth = currentPeriodMonth();
 
   const [
-    weekTasks,
     allTasks,
     staff,
     departments,
@@ -181,14 +180,18 @@ export default async function DashboardPage({
     individualResult,
     teamMembers,
   ] = await Promise.all([
-    getTasks(user, { week: currentWeek }),
-    getTasks(user),
-    getStaff(user),
+    // Lampiran Base64 tidak dirender di dashboard -> jangan dimuat.
+    getTasks(user, {}, { includeAttachments: false }),
+    getStaff(user, { includeAvatar: false }),
     getScopedDepartments(user),
     getDepartmentScorecard(periodMonth),
     getScopedIndividualScorecards(user, periodMonth),
-    getAssignableUsers(user, { includeSelf: true }),
+    getAssignableUsers(user, { includeSelf: true, includeAvatar: false }),
   ]);
+
+  // Satu query tugas dipakai ulang untuk minggu berjalan (sebelumnya dua
+  // query penuh: per-minggu dan seluruh tugas).
+  const weekTasks = allTasks.filter((task) => task.week === currentWeek);
 
   const individualScorecards = individualResult.scorecards;
   const departmentSummary = departmentScorecard.summary;

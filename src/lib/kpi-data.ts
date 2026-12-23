@@ -360,16 +360,9 @@ export async function getKpiIndividualUsers(
 
   if (currentUser.role === "SPV") {
     const managedDepartmentIds = await getScopedDepartmentIds(currentUser);
-    const [selfRow] = await db
-      .select(userSelectColumns)
-      .from(users)
-      .leftJoin(departments, eq(users.departmentId, departments.id))
-      .where(eq(users.id, currentUser.id))
-      .limit(1);
-
-    const staffRows =
+    const staffQuery: Promise<RawKpiUserRow[]> =
       managedDepartmentIds.length > 0
-        ? await db
+        ? db
             .select(userSelectColumns)
             .from(users)
             .leftJoin(departments, eq(users.departmentId, departments.id))
@@ -381,7 +374,18 @@ export async function getKpiIndividualUsers(
               ),
             )
             .orderBy(asc(departments.name), asc(users.name))
-        : [];
+        : Promise.resolve([]);
+
+    // Self-row dan staff-row tidak saling bergantung -> jalankan paralel.
+    const [[selfRow], staffRows] = await Promise.all([
+      db
+        .select(userSelectColumns)
+        .from(users)
+        .leftJoin(departments, eq(users.departmentId, departments.id))
+        .where(eq(users.id, currentUser.id))
+        .limit(1),
+      staffQuery,
+    ]);
 
     const seen = new Set<number>();
     const rows: RawKpiUserRow[] = [];

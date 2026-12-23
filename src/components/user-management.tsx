@@ -27,7 +27,7 @@ import {
   type BusinessEntity,
   type Role,
 } from "@/lib/constants";
-import { initials } from "@/lib/utils";
+import { initials, isInteractiveTarget } from "@/lib/utils";
 
 type ManagedUser = {
   id: number;
@@ -838,7 +838,12 @@ export function UserManagement({
                     <tr
                       key={user.id}
                       onClick={
-                        isHod ? () => setEditingUser(user) : undefined
+                        isHod
+                          ? (event) => {
+                              if (isInteractiveTarget(event.target)) return;
+                              setEditingUser(user);
+                            }
+                          : undefined
                       }
                       className={`transition-colors hover:bg-slate-50/60 ${
                         isHod ? "cursor-pointer" : ""
