@@ -396,7 +396,6 @@ export default async function KpiDepartmentPage({
                   <th className="table-head">Skor</th>
                   <th className="table-head">Status</th>
                   <th className="table-head">Bukti & Catatan</th>
-                  <th className="table-head text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

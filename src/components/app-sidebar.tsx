@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Megaphone,
   Menu,
-  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -19,7 +18,7 @@ import { useEffect, useState } from "react";
 
 import { AeiLogo } from "@/components/AeiLogo";
 import { UserMenu } from "@/components/user-menu";
-import { ROLE_LABELS, type Role } from "@/lib/constants";
+import type { Role } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -102,9 +101,6 @@ function NavContent({
       </div>
 
       <div className="px-3">
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-          Workspace
-        </p>
         <nav className="space-y-1">
           {visibleNavItems.map((item) => {
             const active =
@@ -145,21 +141,6 @@ function NavContent({
             );
           })}
         </nav>
-      </div>
-
-      <div className="mx-3 mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-        <div className="flex items-center gap-2 text-aei-teal">
-          <ShieldCheck className="h-4 w-4" />
-          <p className="text-[11px] font-bold uppercase tracking-wider">
-            {ROLE_LABELS[user.role]}
-          </p>
-        </div>
-        <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-600">
-          {user.departmentName ?? "Seluruh Sub-Dept"}
-        </p>
-        <p className="mt-0.5 text-[10px] text-slate-400">
-          Dept. Business Operation
-        </p>
       </div>
     </>
   );

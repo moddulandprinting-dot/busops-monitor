@@ -1,6 +1,6 @@
 "use client";
 
-import { Link2, ShieldCheck } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { useState } from "react";
 
 import { KpiEntryButton } from "@/components/kpi-entry-button";
@@ -186,30 +186,22 @@ export function KpiDepartmentRow({
           evidenceNote={item.evidenceNote}
           evidenceUrl={item.evidenceUrl}
         />
-      </td>
-      <td className="table-cell text-right">
         {canEdit ? (
-          <div onClick={(event) => event.stopPropagation()}>
-            <KpiEntryButton
-              definition={entryButtonProps(
-                item.definition,
-                item.weight,
-                item.targetValue,
-              )}
-              entry={item.entry}
-              periodMonth={periodMonth}
-              targetName="Dept. Business Operation"
-              hideEvidenceUrl
-              open={open}
-              onOpenChange={setOpen}
-            />
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-400">
-            <ShieldCheck className="h-3 w-3" />
-            Read only
-          </span>
-        )}
+          <KpiEntryButton
+            definition={entryButtonProps(
+              item.definition,
+              item.weight,
+              item.targetValue,
+            )}
+            entry={item.entry}
+            periodMonth={periodMonth}
+            targetName="Dept. Business Operation"
+            hideEvidenceUrl
+            hideTrigger
+            open={open}
+            onOpenChange={setOpen}
+          />
+        ) : null}
       </td>
     </tr>
   );
@@ -327,26 +319,23 @@ export function KpiIndividualRow({
           evidenceNote={item.evidenceNote}
           evidenceUrl={item.evidenceUrl}
         />
+        {canEdit ? (
+          <KpiEntryButton
+            definition={entryButtonProps(
+              item.definition,
+              item.weight,
+              item.targetValue,
+            )}
+            entry={item.entry}
+            periodMonth={periodMonth}
+            userId={userId}
+            targetName={targetName}
+            hideTrigger
+            open={open}
+            onOpenChange={setOpen}
+          />
+        ) : null}
       </td>
-      {canEdit ? (
-        <td className="table-cell text-right">
-          <div onClick={(event) => event.stopPropagation()}>
-            <KpiEntryButton
-              definition={entryButtonProps(
-                item.definition,
-                item.weight,
-                item.targetValue,
-              )}
-              entry={item.entry}
-              periodMonth={periodMonth}
-              userId={userId}
-              targetName={targetName}
-              open={open}
-              onOpenChange={setOpen}
-            />
-          </div>
-        </td>
-      ) : null}
     </tr>
   );
 }

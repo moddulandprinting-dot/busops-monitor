@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  CheckCircle2,
-  FileText,
-  Link2,
-  ShieldCheck,
-} from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, FileText, Link2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -164,40 +158,14 @@ export function TaskTableRow({
         ) : (
           <span className="text-[10px] text-ink-300">Belum direview</span>
         )}
-      </td>
-
-      <td className="table-cell text-right">
-        {isAssignee ? (
-          task.status === "approved" ? (
-            <span className="pill bg-emerald-50 text-emerald-700 ring-emerald-200">
-              Approved
-            </span>
-          ) : (
-            <Link
-              href={`/weekly?week=${task.week}`}
-              onClick={(event) => event.stopPropagation()}
-              className="btn-secondary px-3 py-1.5 text-[11px]"
-            >
-              Input Laporan
-            </Link>
-          )
-        ) : canOpenReview && reviewTask ? (
-          <div onClick={(event) => event.stopPropagation()}>
-            <ReviewButton
-              task={reviewTask}
-              open={reviewOpen}
-              onOpenChange={setReviewOpen}
-            />
-          </div>
-        ) : (
-          <Link
-            href="/weekly"
-            onClick={(event) => event.stopPropagation()}
-            className="text-[10px] font-semibold text-ink-400 hover:text-brand-600"
-          >
-            Lihat board
-          </Link>
-        )}
+        {canOpenReview && reviewTask ? (
+          <ReviewButton
+            task={reviewTask}
+            open={reviewOpen}
+            onOpenChange={setReviewOpen}
+            hideTrigger
+          />
+        ) : null}
       </td>
     </tr>
   );

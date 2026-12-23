@@ -231,7 +231,6 @@ export default async function TasksPage({
                   <th className="table-head">Status</th>
                   <th className="table-head">Prioritas</th>
                   <th className="table-head">Review</th>
-                  <th className="table-head text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

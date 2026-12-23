@@ -442,9 +442,6 @@ export default async function KpiIndividualPage({
                           <th className="table-head">Skor Tertimbang</th>
                           <th className="table-head">Status</th>
                           <th className="table-head">Bukti & Catatan</th>
-                          {canEdit ? (
-                            <th className="table-head text-right">Aksi</th>
-                          ) : null}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -512,7 +509,7 @@ export default async function KpiIndividualPage({
                             </p>
                           </td>
                           <td
-                            colSpan={canEdit ? 3 : 2}
+                            colSpan={2}
                             className="px-4 py-3 text-[10px] leading-relaxed text-ink-500"
                           >
                             Weighted Score ternormalisasi:{" "}

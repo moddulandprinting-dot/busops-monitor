@@ -8,7 +8,6 @@ import {
   KeyRound,
   Loader2,
   Mail,
-  Pencil,
   Search,
   ShieldCheck,
   UserCheck,
@@ -925,18 +924,6 @@ export function UserManagement({
                       {isHod ? (
                         <td className="table-cell">
                           <div className="flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setEditingUser(user);
-                              }}
-                              className="rounded-lg p-2 text-ink-400 transition hover:bg-slate-100 hover:text-brand-600"
-                              title="Edit user"
-                              aria-label={`Edit ${user.name}`}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
                             <button
                               type="button"
                               onClick={(event) => {
