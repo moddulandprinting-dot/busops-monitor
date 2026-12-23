@@ -28,7 +28,7 @@ import {
   validateAttachmentDataUrl,
 } from "@/lib/uploads";
 
-type ReviewTask = {
+export type ReviewTask = {
   id: number;
   title: string;
   assigneeName: string;
@@ -42,9 +42,26 @@ type ReviewTask = {
   priority: TaskPriority;
 };
 
-export function ReviewButton({ task }: { task: ReviewTask }) {
+export function ReviewButton({
+  task,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  task: ReviewTask;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  function setOpen(next: boolean) {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  }
   const [decision, setDecision] = useState<"approved" | "revision">("approved");
   const [onTime, setOnTime] = useState(true);
   const [qualityScore, setQualityScore] = useState(80);
@@ -116,14 +133,16 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-ink-950 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-sm transition hover:bg-ink-800"
-      >
-        <ShieldCheck className="h-3 w-3" />
-        Validasi & Nilai
-      </button>
+      {hideTrigger ? null : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-ink-950 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-sm transition hover:bg-ink-800"
+        >
+          <ShieldCheck className="h-3 w-3" />
+          Validasi & Nilai
+        </button>
+      )}
 
       <Modal
         open={open}

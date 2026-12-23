@@ -6,13 +6,10 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  KeyRound,
   LayoutDashboard,
-  LogOut,
   Megaphone,
   Menu,
   ShieldCheck,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -21,10 +18,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AeiLogo } from "@/components/AeiLogo";
-import { ChangePasswordModal } from "@/components/change-password-modal";
-import { Avatar } from "@/components/ui/avatar";
+import { UserMenu } from "@/components/user-menu";
 import { ROLE_LABELS, type Role } from "@/lib/constants";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const navItems = [
   {
@@ -64,12 +60,6 @@ const navItems = [
     managerOnly: false,
   },
   {
-    href: "/profile",
-    label: "Profil Saya",
-    icon: UserRound,
-    managerOnly: false,
-  },
-  {
     href: "/users",
     label: "Manajemen User",
     icon: Users,
@@ -91,13 +81,11 @@ function NavContent({
   activePath,
   onNavigate,
   onSelect,
-  onChangePassword,
 }: {
   user: SidebarUser;
   activePath: string;
   onNavigate?: () => void;
   onSelect: (href: string) => void;
-  onChangePassword: () => void;
 }) {
   const visibleNavItems = navItems.filter(
     (item) =>
@@ -173,47 +161,6 @@ function NavContent({
           Dept. Business Operation
         </p>
       </div>
-
-      <div className="mt-auto p-3">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <div className="flex items-center gap-2.5">
-            <Avatar
-              name={user.name}
-              initials={initials(user.name)}
-              src={user.avatarUrl}
-              size="sm"
-              className="ring-2 ring-white"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-800">
-                {user.name}
-              </p>
-              <p className="truncate text-[10px] text-slate-500">
-                {user.email}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onChangePassword}
-              className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-aei-navy"
-              aria-label="Ubah password"
-              title="Ubah password"
-            >
-              <KeyRound className="h-4 w-4" />
-            </button>
-            <form action="/api/auth/logout" method="post">
-              <button
-                type="submit"
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-aei-navy"
-                aria-label="Keluar"
-                title="Keluar"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
     </>
   );
 }
@@ -221,7 +168,6 @@ function NavContent({
 export function AppSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
 
   useEffect(() => {
@@ -235,14 +181,17 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
     <>
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
         <AeiLogo size="sm" />
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="rounded-xl border border-slate-200 p-2 text-ink-600"
-          aria-label="Buka menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <UserMenu user={user} compact />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="rounded-xl border border-slate-200 p-2 text-ink-600"
+            aria-label="Buka menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
       {open ? (
@@ -267,10 +216,6 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
               activePath={activePath}
               onNavigate={() => setOpen(false)}
               onSelect={setOptimisticHref}
-              onChangePassword={() => {
-                setOpen(false);
-                setPasswordOpen(true);
-              }}
             />
           </aside>
         </div>
@@ -281,13 +226,8 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
           user={user}
           activePath={activePath}
           onSelect={setOptimisticHref}
-          onChangePassword={() => setPasswordOpen(true)}
         />
       </aside>
-
-      {passwordOpen ? (
-        <ChangePasswordModal onClose={() => setPasswordOpen(false)} />
-      ) : null}
     </>
   );
 }

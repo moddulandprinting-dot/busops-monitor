@@ -7,19 +7,16 @@ import {
   Gauge,
   Info,
   Layers,
-  Link2,
   ShieldCheck,
   Target,
   TrendingDown,
 } from "lucide-react";
 
-import { KpiEntryButton } from "@/components/kpi-entry-button";
+import { KpiDepartmentRow } from "@/components/kpi-table-row";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { KpiStatusBadge } from "@/components/ui/kpi-status-badge";
 import { Progress } from "@/components/ui/progress";
 import { requireUser } from "@/lib/auth";
-import { KPI_ROLE_GROUP_LABELS } from "@/lib/constants";
 import {
   canInputDepartmentKpi,
   formatPeriodLabel,
@@ -404,131 +401,39 @@ export default async function KpiDepartmentPage({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {summary.items.map((item) => (
-                  <tr key={item.definition.id} className="hover:bg-slate-50/60">
-                    <td className="table-cell max-w-[300px]">
-                      <p className="text-xs font-bold text-ink-800">
-                        {item.definition.name}
-                      </p>
-                      <p className="mt-1 text-[10px] text-ink-400">
-                        {item.definition.pilar ?? "Tanpa Pilar"} ·{" "}
-                        {KPI_ROLE_GROUP_LABELS[item.definition.roleGroup] ??
-                          item.definition.roleGroup}
-                      </p>
-                    </td>
-                    <td className="table-cell">
-                      <span className="text-xs font-semibold text-ink-700">
-                        {item.definition.department ?? "-"}
-                      </span>
-                    </td>
-                    <td className="table-cell">
-                      <p className="text-xs font-semibold text-ink-700">
-                        {item.definition.targetText}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-ink-400">
-                        Nilai acuan: {formatNumber(item.targetValue)}
-                      </p>
-                    </td>
-                    <td className="table-cell">
-                      <span className="inline-flex rounded-lg bg-aei-navy px-2 py-1 text-[10px] font-bold text-white">
-                        {item.weight}%
-                      </span>
-                    </td>
-                    <td className="table-cell">
-                      {item.status === "NA" ? (
-                        <div>
-                          <p className="text-xs font-bold text-amber-700">N/A</p>
-                          {item.naReason ? (
-                            <p className="mt-0.5 max-w-[180px] text-[10px] leading-relaxed text-ink-400">
-                              {item.naReason}
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : item.actualValue !== null ? (
-                        <p className="text-xs font-bold text-ink-800">
-                          {formatNumber(item.actualValue)}
-                        </p>
-                      ) : (
-                        <span className="text-xs text-ink-300">—</span>
-                      )}
-                    </td>
-                    <td className="table-cell">
-                      {item.score !== null ? (
-                        <span
-                          className={`inline-flex min-w-[48px] justify-center rounded-lg px-2 py-1 text-xs font-bold ring-1 ring-inset ${
-                            item.status === "ON_TARGET"
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                              : "bg-rose-50 text-rose-700 ring-rose-200"
-                          }`}
-                        >
-                          {item.score.toFixed(1)}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-ink-300">—</span>
-                      )}
-                    </td>
-                    <td className="table-cell">
-                      <KpiStatusBadge status={item.status} />
-                    </td>
-                    <td className="table-cell max-w-[220px]">
-                      {item.evidenceNote || item.evidenceUrl ? (
-                        <div className="space-y-1">
-                          {item.evidenceNote ? (
-                            <p className="line-clamp-2 text-[10px] leading-relaxed text-ink-500">
-                              {item.evidenceNote}
-                            </p>
-                          ) : null}
-                          {item.evidenceUrl ? (
-                            <a
-                              href={item.evidenceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-aei-teal hover:underline"
-                            >
-                              <Link2 className="h-3 w-3" />
-                              Bukti pendukung
-                            </a>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-ink-300">—</span>
-                      )}
-                    </td>
-                    <td className="table-cell text-right">
-                      {canEdit ? (
-                        <KpiEntryButton
-                          definition={{
-                            id: item.definition.id,
-                            name: item.definition.name,
-                            targetText: item.definition.targetText,
-                            targetValue: item.targetValue,
-                            scoringType: item.definition.scoringType,
-                            weight: item.weight,
-                            pilar: item.definition.pilar,
-                            department: item.definition.department,
-                          }}
-                          entry={
-                            item.entry
-                              ? {
-                                  actualValue: item.actualValue,
-                                  status: item.status,
-                                  naReason: item.naReason,
-                                  evidenceNote: item.evidenceNote,
-                                  evidenceUrl: item.evidenceUrl,
-                                }
-                              : null
+                  <KpiDepartmentRow
+                    key={item.definition.id}
+                    item={{
+                      definition: {
+                        id: item.definition.id,
+                        name: item.definition.name,
+                        targetText: item.definition.targetText,
+                        scoringType: item.definition.scoringType,
+                        pilar: item.definition.pilar,
+                        department: item.definition.department,
+                        roleGroup: item.definition.roleGroup,
+                      },
+                      targetValue: item.targetValue,
+                      weight: item.weight,
+                      actualValue: item.actualValue,
+                      status: item.status,
+                      naReason: item.naReason,
+                      score: item.score,
+                      evidenceNote: item.evidenceNote,
+                      evidenceUrl: item.evidenceUrl,
+                      entry: item.entry
+                        ? {
+                            actualValue: item.actualValue,
+                            status: item.status,
+                            naReason: item.naReason,
+                            evidenceNote: item.evidenceNote,
+                            evidenceUrl: item.evidenceUrl,
                           }
-                          periodMonth={month}
-                          targetName="Dept. Business Operation"
-                          hideEvidenceUrl
-                        />
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-400">
-                          <ShieldCheck className="h-3 w-3" />
-                          Read only
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                        : null,
+                    }}
+                    periodMonth={month}
+                    canEdit={canEdit}
+                  />
                 ))}
               </tbody>
             </table>

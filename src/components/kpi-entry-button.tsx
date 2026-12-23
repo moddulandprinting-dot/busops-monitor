@@ -2,7 +2,7 @@
 
 import { AlertCircle, Loader2, Pencil, Plus, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Modal } from "@/components/ui/modal";
 import {
@@ -38,6 +38,11 @@ type EntryButtonProps = {
    * evidenceUrl sebagai field opsional untuk kompatibilitas data lama.
    */
   hideEvidenceUrl?: boolean;
+  /** Mode controlled: buka/tutup modal dari parent (mis. klik baris tabel). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Sembunyikan tombol pemicu ketika modal dibuka dari elemen lain. */
+  hideTrigger?: boolean;
 };
 
 export function KpiEntryButton({
@@ -47,9 +52,19 @@ export function KpiEntryButton({
   userId,
   targetName,
   hideEvidenceUrl = false,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: EntryButtonProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  function setOpen(next: boolean) {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  }
   const [actualInput, setActualInput] = useState("");
   const [isNa, setIsNa] = useState(false);
   const [naReason, setNaReason] = useState("");
@@ -60,7 +75,8 @@ export function KpiEntryButton({
 
   const hasRealisation = Boolean(entry && entry.status !== "EMPTY");
 
-  function handleOpen() {
+  useEffect(() => {
+    if (!open) return;
     setActualInput(
       entry?.actualValue !== null && entry?.actualValue !== undefined
         ? String(entry.actualValue)
@@ -72,8 +88,10 @@ export function KpiEntryButton({
     setEvidenceUrl(entry?.evidenceUrl ?? "");
     setError(null);
     setLoading(false);
-    setOpen(true);
-  }
+    // Sinkronisasi form hanya saat modal dibuka; entry tidak dimasukkan ke
+    // dependency agar isian user tidak ter-reset saat mengetik.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,18 +148,20 @@ export function KpiEntryButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-ink-600 shadow-sm transition hover:border-aei-teal hover:text-aei-teal"
-      >
-        {hasRealisation ? (
-          <Pencil className="h-3 w-3" />
-        ) : (
-          <Plus className="h-3 w-3" />
-        )}
-        {hasRealisation ? "Edit Realisasi" : "Input Realisasi"}
-      </button>
+      {hideTrigger ? null : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-ink-600 shadow-sm transition hover:border-aei-teal hover:text-aei-teal"
+        >
+          {hasRealisation ? (
+            <Pencil className="h-3 w-3" />
+          ) : (
+            <Plus className="h-3 w-3" />
+          )}
+          {hasRealisation ? "Edit Realisasi" : "Input Realisasi"}
+        </button>
+      )}
 
       <Modal
         open={open}

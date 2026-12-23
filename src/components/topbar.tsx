@@ -1,11 +1,10 @@
 import { CalendarDays } from "lucide-react";
-import Link from "next/link";
 
 import { NotificationBell } from "@/components/notification-bell";
-import { Avatar } from "@/components/ui/avatar";
+import { UserMenu } from "@/components/user-menu";
 import type { SessionUser } from "@/lib/auth";
-import { APP_DEPARTMENT, APP_NAME, ROLE_LABELS } from "@/lib/constants";
-import { getWeekOfMonth, initials } from "@/lib/utils";
+import { APP_DEPARTMENT, APP_NAME } from "@/lib/constants";
+import { getWeekOfMonth } from "@/lib/utils";
 
 export function Topbar({ user }: { user: SessionUser }) {
   const today = new Intl.DateTimeFormat("id-ID", {
@@ -33,24 +32,7 @@ export function Topbar({ user }: { user: SessionUser }) {
         </div>
         <span className="h-6 w-px bg-slate-200" />
         <NotificationBell />
-        <Link
-          href="/profile"
-          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-slate-50"
-          title="Edit profil"
-        >
-          <Avatar
-            name={user.name}
-            initials={initials(user.name)}
-            src={user.avatarUrl}
-            size="sm"
-          />
-          <div className="leading-tight">
-            <p className="text-xs font-semibold text-ink-900">{user.name}</p>
-            <p className="text-[10px] text-ink-400">
-              {ROLE_LABELS[user.role]}
-            </p>
-          </div>
-        </Link>
+        <UserMenu user={user} />
       </div>
     </header>
   );

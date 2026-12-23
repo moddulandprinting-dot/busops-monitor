@@ -836,7 +836,15 @@ export function UserManagement({
                     )
                     .filter(Boolean);
                   return (
-                    <tr key={user.id} className="hover:bg-slate-50/60">
+                    <tr
+                      key={user.id}
+                      onClick={
+                        isHod ? () => setEditingUser(user) : undefined
+                      }
+                      className={`transition-colors hover:bg-slate-50/60 ${
+                        isHod ? "cursor-pointer" : ""
+                      }`}
+                    >
                       <td className="table-cell">
                         <div className="flex items-center gap-2.5">
                           <Avatar
@@ -919,7 +927,10 @@ export function UserManagement({
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              onClick={() => setEditingUser(user)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setEditingUser(user);
+                              }}
                               className="rounded-lg p-2 text-ink-400 transition hover:bg-slate-100 hover:text-brand-600"
                               title="Edit user"
                               aria-label={`Edit ${user.name}`}
@@ -928,7 +939,8 @@ export function UserManagement({
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation();
                                 setActionError(null);
                                 setResetUser(user);
                               }}
@@ -940,7 +952,8 @@ export function UserManagement({
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation();
                                 setActionError(null);
                                 setStatusUser(user);
                               }}
