@@ -52,7 +52,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "relative z-10 max-h-[92vh] w-full animate-fade-in overflow-y-auto rounded-2xl bg-white p-5 shadow-lift sm:p-6",
+          "relative z-10 max-h-[92vh] w-full animate-fade-in overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-lift sm:p-6",
           size === "sm" && "sm:max-w-md",
           size === "md" && "sm:max-w-xl",
           size === "lg" && "sm:max-w-3xl",

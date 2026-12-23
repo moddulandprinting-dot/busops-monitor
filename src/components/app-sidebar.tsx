@@ -88,13 +88,15 @@ type SidebarUser = {
 
 function NavContent({
   user,
-  pathname,
+  activePath,
   onNavigate,
+  onSelect,
   onChangePassword,
 }: {
   user: SidebarUser;
-  pathname: string;
+  activePath: string;
   onNavigate?: () => void;
+  onSelect: (href: string) => void;
   onChangePassword: () => void;
 }) {
   const visibleNavItems = navItems.filter(
@@ -118,23 +120,30 @@ function NavContent({
         <nav className="space-y-1">
           {visibleNavItems.map((item) => {
             const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+              activePath === item.href ||
+              activePath.startsWith(`${item.href}/`);
             const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onNavigate}
+                prefetch={true}
+                onClick={() => {
+                  // Optimistic highlight: pindahkan active state seketika
+                  // sebelum server selesai render route tujuan.
+                  onSelect(item.href);
+                  onNavigate?.();
+                }}
                 className={cn(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-in-out",
+                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
                   active
-                    ? "animate-fade-in bg-aei-navy text-white shadow-sm"
+                    ? "bg-aei-navy text-white shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-aei-navy",
                 )}
               >
                 <Icon
                   className={cn(
-                    "h-[18px] w-[18px] transition-colors duration-200",
+                    "h-[18px] w-[18px] transition-colors duration-150",
                     active
                       ? "text-white"
                       : "text-slate-400 group-hover:text-aei-navy",
@@ -213,10 +222,14 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
 
   useEffect(() => {
     setOpen(false);
+    setOptimisticHref(null);
   }, [pathname]);
+
+  const activePath = optimisticHref ?? pathname;
 
   return (
     <>
@@ -251,8 +264,9 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             </button>
             <NavContent
               user={user}
-              pathname={pathname}
+              activePath={activePath}
               onNavigate={() => setOpen(false)}
+              onSelect={setOptimisticHref}
               onChangePassword={() => {
                 setOpen(false);
                 setPasswordOpen(true);
@@ -265,7 +279,8 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-slate-200 bg-white lg:flex">
         <NavContent
           user={user}
-          pathname={pathname}
+          activePath={activePath}
+          onSelect={setOptimisticHref}
           onChangePassword={() => setPasswordOpen(true)}
         />
       </aside>

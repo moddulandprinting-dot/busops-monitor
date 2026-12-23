@@ -132,8 +132,8 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
         description={`${task.title} · ${task.assigneeName}`}
         size="md"
       >
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="rounded-xl border border-slate-200 p-4">
+        <form onSubmit={handleSubmit} className="w-full space-y-5 text-left">
+          <div className="rounded-2xl border border-slate-200 p-4">
             <div className="grid gap-2 text-[11px] text-ink-500 sm:grid-cols-2">
               <p className="flex items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5 text-ink-400" />
@@ -211,7 +211,7 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
 
           <fieldset>
             <legend className="field-label">Keputusan validasi</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => setDecision("approved")}
@@ -270,8 +270,8 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
             </div>
           </fieldset>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="space-y-4">
+            <div className="w-full">
               <label
                 htmlFor={`quality-${task.id}`}
                 className="field-label flex items-center gap-1.5"
@@ -342,7 +342,7 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
             />
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-4">
+          <div className="rounded-2xl border border-slate-200 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <ImagePlus className="h-3.5 w-3.5" />
               Lampiran petunjuk revisi

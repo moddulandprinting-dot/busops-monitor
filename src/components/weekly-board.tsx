@@ -189,7 +189,7 @@ function AddTaskForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="w-full space-y-4 text-left">
       <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-500">
         <CalendarDays className="h-4 w-4 text-slate-400" />
         Week {week} · {day.label}, {day.short}
@@ -447,7 +447,7 @@ function TaskDetail({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="w-full space-y-5 text-left">
       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={task.status} />
@@ -593,7 +593,7 @@ function TaskDetail({
       {canEdit ? (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 border-t border-slate-100 pt-5"
+          className="w-full space-y-4 border-t border-slate-100 pt-5 text-left"
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <div>

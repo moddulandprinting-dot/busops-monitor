@@ -150,7 +150,7 @@ export function KpiEntryButton({
         description={`${definition.name}${targetName ? ` · ${targetName}` : ""} · ${periodMonth}`}
         size="md"
       >
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="w-full space-y-4 text-left">
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="grid gap-2 text-[11px] text-slate-500 sm:grid-cols-2">
               <p>
@@ -200,7 +200,7 @@ export function KpiEntryButton({
           </label>
 
           {isNa ? (
-            <div>
+            <div className="w-full">
               <label htmlFor={`na-reason-${definition.id}`} className="field-label">
                 Alasan N/A <span className="text-rose-500">*</span>
               </label>
@@ -211,11 +211,11 @@ export function KpiEntryButton({
                 required
                 maxLength={1000}
                 placeholder="Contoh: Tidak ada transaksi capex pada bulan ini."
-                className="textarea"
+                className="textarea w-full"
               />
             </div>
           ) : (
-            <div>
+            <div className="w-full">
               <label htmlFor={`actual-${definition.id}`} className="field-label">
                 Nilai Realisasi
               </label>
@@ -237,12 +237,8 @@ export function KpiEntryButton({
             </div>
           )}
 
-          <div
-            className={
-              hideEvidenceUrl ? "space-y-4" : "grid gap-4 sm:grid-cols-2"
-            }
-          >
-            <div>
+          <div className="w-full space-y-4">
+            <div className="w-full">
               <label htmlFor={`evidence-note-${definition.id}`} className="field-label">
                 Catatan
               </label>
@@ -252,11 +248,11 @@ export function KpiEntryButton({
                 onChange={(event) => setEvidenceNote(event.target.value)}
                 maxLength={2000}
                 placeholder="Ringkasan sumber data atau penjelasan realisasi."
-                className="textarea min-h-[80px]"
+                className="textarea min-h-[80px] w-full"
               />
             </div>
             {hideEvidenceUrl ? null : (
-              <div>
+              <div className="w-full">
                 <label htmlFor={`evidence-url-${definition.id}`} className="field-label">
                   Link Bukti (opsional)
                 </label>

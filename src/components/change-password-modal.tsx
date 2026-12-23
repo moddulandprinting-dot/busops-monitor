@@ -72,7 +72,7 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="w-full space-y-4 text-left">
           <div>
             <label htmlFor="current-password" className="field-label">
               Password saat ini

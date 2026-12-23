@@ -212,7 +212,7 @@ function AddUserForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="w-full space-y-4 text-left">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="add-user-name" className="field-label">
@@ -406,7 +406,7 @@ function EditUserForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="w-full space-y-4 text-left">
       <div className="rounded-xl bg-slate-50 p-3.5 ring-1 ring-inset ring-slate-100">
         <p className="text-xs font-semibold text-ink-700">{user.email}</p>
         <p className="mt-0.5 text-[10px] text-ink-400">
@@ -564,7 +564,7 @@ function CredentialModal({
       size="sm"
     >
       {credential ? (
-        <div className="space-y-4">
+        <div className="w-full space-y-4 text-left">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">
               User
@@ -1045,7 +1045,7 @@ export function UserManagement({
         }
         size="sm"
       >
-        <div className="space-y-4">
+        <div className="w-full space-y-4 text-left">
           <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-800 ring-1 ring-inset ring-amber-200">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
             User harus membuat password pribadi baru setelah login berikutnya.
@@ -1091,7 +1091,7 @@ export function UserManagement({
         }
         size="sm"
       >
-        <div className="space-y-4">
+        <div className="w-full space-y-4 text-left">
           {actionError ? (
             <p className="text-xs font-medium text-rose-600">{actionError}</p>
           ) : null}
