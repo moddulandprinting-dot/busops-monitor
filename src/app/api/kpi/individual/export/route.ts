@@ -47,6 +47,7 @@ export async function GET(request: Request) {
     "Bobot (%)",
     "Realisasi",
     "Skor",
+    "Skor Tertimbang (%)",
     "Status",
     "Alasan N/A",
     "Catatan Bukti",
@@ -74,6 +75,7 @@ export async function GET(request: Request) {
           item.weight,
           item.actualValue ?? "",
           item.score ?? "",
+          item.weightedScore ?? "",
           item.status,
           item.naReason ?? "",
           item.evidenceNote ?? "",
@@ -93,6 +95,7 @@ export async function GET(request: Request) {
               ? getKpiRoleGroupLabel(scorecard.user.roleGroup, scorecard.user.entity)
               : "",
             "Belum ada definisi KPI",
+            "",
             "",
             "",
             "",

@@ -187,6 +187,7 @@ export type KpiUser = {
   scopeLabel: string;
   roleGroup: string | null;
   isActive: boolean;
+  avatarUrl: string | null;
 };
 
 type RawKpiUserRow = {
@@ -199,6 +200,7 @@ type RawKpiUserRow = {
   departmentId: number | null;
   departmentName: string | null;
   isActive: boolean;
+  avatarUrl: string | null;
 };
 
 const STAFF_GROUP_BY_DEPARTMENT: Record<string, string> = {
@@ -328,6 +330,7 @@ const userSelectColumns = {
   departmentId: users.departmentId,
   departmentName: departments.name,
   isActive: users.isActive,
+  avatarUrl: users.avatarUrl,
 };
 
 export async function getKpiUserById(id: number): Promise<KpiUser | null> {

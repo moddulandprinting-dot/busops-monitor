@@ -23,6 +23,7 @@ const statements = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT true`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS entity text`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url text`,
   `CREATE INDEX IF NOT EXISTS users_department_idx ON users (department_id)`,
   `CREATE TABLE IF NOT EXISTS spv_departments (
     id serial PRIMARY KEY,
@@ -75,6 +76,11 @@ const statements = [
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
   `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS kpi_definition_id integer REFERENCES kpi_definitions(id) ON DELETE SET NULL`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS proof_link text`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS evidence_file_name text`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS evidence_file_url text`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS review_attachment_name text`,
+  `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS review_attachment_url text`,
   `CREATE INDEX IF NOT EXISTS tasks_assignee_idx ON tasks (assignee_id)`,
   `CREATE INDEX IF NOT EXISTS tasks_department_idx ON tasks (department_id)`,
   `CREATE INDEX IF NOT EXISTS tasks_week_idx ON tasks (week)`,
@@ -97,6 +103,16 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS kpi_entries_definition_idx ON kpi_entries (kpi_definition_id)`,
   `CREATE INDEX IF NOT EXISTS kpi_entries_period_idx ON kpi_entries (period_month)`,
   `CREATE INDEX IF NOT EXISTS kpi_entries_user_idx ON kpi_entries (user_id)`,
+  `CREATE TABLE IF NOT EXISTS department_announcements (
+    id serial PRIMARY KEY,
+    title text NOT NULL,
+    content text NOT NULL,
+    department_id integer REFERENCES departments(id) ON DELETE SET NULL,
+    author_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS department_announcements_department_idx ON department_announcements (department_id)`,
+  `CREATE INDEX IF NOT EXISTS department_announcements_created_idx ON department_announcements (created_at)`,
 ];
 
 export async function ensureSchema(): Promise<void> {

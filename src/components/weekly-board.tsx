@@ -9,14 +9,17 @@ import {
   ClipboardCheck,
   Clock3,
   ExternalLink,
+  FileText,
   Link2,
   Loader2,
+  Paperclip,
   Plus,
   ShieldCheck,
   UserRound,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -32,7 +35,21 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "@/lib/constants";
-import { cn, formatDateShort, initials } from "@/lib/utils";
+import {
+  ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENT_LABEL,
+  isImageDataUrl,
+  readFileAsDataUrl,
+  validateAttachmentDataUrl,
+} from "@/lib/uploads";
+import {
+  cn,
+  formatDateShort,
+  getDeadlineInfo,
+  DEADLINE_TONE_CLASSES,
+  initials,
+} from "@/lib/utils";
 
 type BoardTask = {
   id: number;
@@ -50,18 +67,14 @@ type BoardTask = {
   dueDate: string;
   notes: string | null;
   evidenceUrl: string | null;
+  proofLink: string | null;
+  evidenceFileName: string | null;
+  evidenceFileUrl: string | null;
+  reviewAttachmentName: string | null;
+  reviewAttachmentUrl: string | null;
   qualityScore: number | null;
   onTime: boolean | null;
   feedback: string | null;
-  kpiDefinitionId: number | null;
-  kpiName: string | null;
-};
-
-type DepartmentKpiOption = {
-  id: number;
-  name: string;
-  department: string | null;
-  pilar: string | null;
 };
 
 type Staff = {
@@ -72,6 +85,7 @@ type Staff = {
   role: Role;
   departmentId: number | null;
   departmentName: string | null;
+  avatarUrl: string | null;
 };
 
 type Day = {
@@ -110,7 +124,6 @@ function AddTaskForm({
   day,
   dayOfWeek,
   staff,
-  departmentKpis,
   targetStaffId,
   lockAssignee,
   onCancel,
@@ -120,7 +133,6 @@ function AddTaskForm({
   day: Day;
   dayOfWeek: number;
   staff: Staff[];
-  departmentKpis: DepartmentKpiOption[];
   targetStaffId: number;
   lockAssignee: boolean;
   onCancel: () => void;
@@ -130,7 +142,7 @@ function AddTaskForm({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
-  const [kpiDefinitionId, setKpiDefinitionId] = useState<number | "">("");
+  const [dueDate, setDueDate] = useState(day.date);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -154,9 +166,9 @@ function AddTaskForm({
           title,
           description,
           priority,
+          dueDate,
           week,
           dayOfWeek,
-          kpiDefinitionId: kpiDefinitionId || null,
         }),
       });
 
@@ -256,6 +268,22 @@ function AddTaskForm({
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="add-due-date" className="field-label">
+            Deadline
+          </label>
+          <input
+            id="add-due-date"
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+            required
+            className="input"
+          />
+          <p className="mt-1 text-[10px] text-ink-400">
+            Default mengikuti hari jadwal, bisa diubah.
+          </p>
+        </div>
       </div>
 
       <div>
@@ -286,31 +314,6 @@ function AddTaskForm({
         />
       </div>
 
-      <div>
-        <label htmlFor="add-kpi" className="field-label">
-          KPI Department Terkait{" "}
-          <span className="font-normal text-ink-400">(opsional)</span>
-        </label>
-        <select
-          id="add-kpi"
-          value={kpiDefinitionId}
-          onChange={(event) =>
-            setKpiDefinitionId(event.target.value ? Number(event.target.value) : "")
-          }
-          className="select"
-        >
-          <option value="">Tidak ditautkan ke KPI</option>
-          {departmentKpis.map((kpi) => (
-            <option key={kpi.id} value={kpi.id}>
-              {kpi.department ? `${kpi.department} — ${kpi.name}` : kpi.name}
-            </option>
-          ))}
-        </select>
-        <p className="mt-1 text-[10px] text-ink-400">
-          Tautkan tugas ke salah satu KPI Department (7 KPI) untuk konteks monitoring.
-        </p>
-      </div>
-
       {error ? (
         <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -338,12 +341,10 @@ function AddTaskForm({
 function TaskDetail({
   task,
   user,
-  departmentKpis,
   onSaved,
 }: {
   task: BoardTask;
   user: { id: number; role: Role };
-  departmentKpis: DepartmentKpiOption[];
   onSaved: () => void;
 }) {
   const canEdit = task.assigneeId === user.id && task.status !== "approved";
@@ -359,17 +360,55 @@ function TaskDetail({
     initialStatus === "approved" ? "submitted" : initialStatus,
   );
   const [notes, setNotes] = useState(task.notes ?? "");
-  const [evidenceUrl, setEvidenceUrl] = useState(task.evidenceUrl ?? "");
-  const [kpiDefinitionId, setKpiDefinitionId] = useState<number | "">(
-    task.kpiDefinitionId ?? "",
+  const [proofLink, setProofLink] = useState(
+    task.proofLink ?? task.evidenceUrl ?? "",
   );
+  const [fileUrl, setFileUrl] = useState(task.evidenceFileUrl ?? "");
+  const [fileName, setFileName] = useState(task.evidenceFileName ?? "");
+  const [dueDate, setDueDate] = useState(task.dueDate);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const deadline = getDeadlineInfo(task.dueDate);
+  const existingProofLink = task.proofLink ?? task.evidenceUrl;
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setError(`Ukuran file maksimal ${MAX_ATTACHMENT_LABEL}.`);
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const validation = validateAttachmentDataUrl(dataUrl);
+      if (validation) {
+        setError(validation);
+        return;
+      }
+      setFileUrl(dataUrl);
+      setFileName(file.name);
+      setError(null);
+    } catch {
+      setError("Gagal membaca file.");
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (status === "submitted" && !proofLink.trim() && !fileUrl) {
+      setError(
+        "Bukti pendukung wajib diisi sebelum submit: unggah file ATAU tempel link bukti.",
+      );
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const response = await fetch(`/api/tasks/${task.id}`, {
@@ -379,8 +418,10 @@ function TaskDetail({
           action: "update",
           status,
           notes,
-          evidenceUrl,
-          kpiDefinitionId: kpiDefinitionId || null,
+          proofLink,
+          dueDate,
+          evidenceFileUrl: fileUrl,
+          evidenceFileName: fileName,
         }),
       });
 
@@ -414,9 +455,17 @@ function TaskDetail({
                 ? "Prioritas sedang"
                 : "Prioritas rendah"}
           </span>
+          <span
+            className={cn(
+              "pill",
+              DEADLINE_TONE_CLASSES[deadline.tone],
+            )}
+          >
+            <CalendarDays className="h-3 w-3" />
+            {formatDateShort(task.dueDate)} · {deadline.label}
+          </span>
           <span className="text-[11px] text-ink-400">
-            {task.departmentName} · {DAY_LABELS[task.dayOfWeek - 1]},{" "}
-            {formatDateShort(task.dueDate)}
+            {task.departmentName} · {DAY_LABELS[task.dayOfWeek - 1]}
           </span>
         </div>
         {task.description ? (
@@ -424,19 +473,14 @@ function TaskDetail({
             {task.description}
           </p>
         ) : null}
-        {task.kpiName ? (
-          <p className="mt-3 inline-flex rounded-lg bg-[#E6F4F4] px-2.5 py-1 text-[10px] font-semibold text-aei-teal ring-1 ring-inset ring-[#BFE3E4]">
-            KPI Department Terkait: {task.kpiName}
-          </p>
-        ) : null}
       </div>
 
       {task.feedback ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-            Feedback SPV
+            Feedback SPV/HOD
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-900">
+          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-amber-900">
             {task.feedback}
           </p>
           {task.qualityScore !== null ? (
@@ -444,6 +488,38 @@ function TaskDetail({
               Quality score: {task.qualityScore}/100 ·{" "}
               {task.onTime ? "On-time" : "Terlambat"}
             </p>
+          ) : null}
+          {task.reviewAttachmentUrl ? (
+            <div className="mt-3 border-t border-amber-200/70 pt-3">
+              <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-700">
+                <Paperclip className="h-3 w-3" />
+                Lampiran petunjuk revisi
+              </p>
+              {isImageDataUrl(task.reviewAttachmentUrl) ? (
+                <a
+                  href={task.reviewAttachmentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block overflow-hidden rounded-lg border border-amber-200 bg-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={task.reviewAttachmentUrl}
+                    alt={task.reviewAttachmentName ?? "Lampiran revisi"}
+                    className="max-h-56 w-full object-contain"
+                  />
+                </a>
+              ) : (
+                <a
+                  href={task.reviewAttachmentUrl}
+                  download={task.reviewAttachmentName ?? "lampiran-revisi"}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 hover:bg-amber-100"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {task.reviewAttachmentName ?? "Unduh lampiran revisi"}
+                </a>
+              )}
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -457,17 +533,50 @@ function TaskDetail({
         </div>
       ) : null}
 
-      {task.evidenceUrl ? (
+      {existingProofLink ? (
         <a
-          href={task.evidenceUrl}
+          href={existingProofLink}
           target="_blank"
           rel="noreferrer"
           className="flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-3.5 py-3 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
         >
           <Link2 className="h-4 w-4" />
-          Buka bukti laporan
+          Buka link bukti
           <ExternalLink className="ml-auto h-3.5 w-3.5" />
         </a>
+      ) : null}
+
+      {task.evidenceFileUrl ? (
+        <div className="rounded-xl border border-brand-100 bg-brand-50 p-3.5">
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-700">
+            <Paperclip className="h-3 w-3" />
+            File bukti terunggah
+          </p>
+          {isImageDataUrl(task.evidenceFileUrl) ? (
+            <a
+              href={task.evidenceFileUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 block overflow-hidden rounded-lg border border-brand-100 bg-white"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={task.evidenceFileUrl}
+                alt={task.evidenceFileName ?? "Bukti pekerjaan"}
+                className="max-h-56 w-full object-contain"
+              />
+            </a>
+          ) : (
+            <a
+              href={task.evidenceFileUrl}
+              download={task.evidenceFileName ?? "bukti-pekerjaan"}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              {task.evidenceFileName ?? "Unduh file bukti"}
+            </a>
+          )}
+        </div>
       ) : null}
 
       {canEdit ? (
@@ -475,46 +584,38 @@ function TaskDetail({
           onSubmit={handleSubmit}
           className="space-y-4 border-t border-slate-100 pt-5"
         >
-          <div>
-            <label htmlFor="task-status" className="field-label">
-              Status pekerjaan
-            </label>
-            <select
-              id="task-status"
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as TaskStatus)
-              }
-              className="select"
-            >
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
-              <option value="submitted">Submitted</option>
-            </select>
-          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="task-status" className="field-label">
+                Status pekerjaan
+              </label>
+              <select
+                id="task-status"
+                value={status}
+                onChange={(event) =>
+                  setStatus(event.target.value as TaskStatus)
+                }
+                className="select"
+              >
+                <option value="todo">To Do</option>
+                <option value="in_progress">In Progress</option>
+                <option value="submitted">Submitted</option>
+              </select>
+            </div>
 
-          <div>
-            <label htmlFor="task-kpi" className="field-label">
-              KPI Department Terkait{" "}
-              <span className="font-normal text-ink-400">(opsional)</span>
-            </label>
-            <select
-              id="task-kpi"
-              value={kpiDefinitionId}
-              onChange={(event) =>
-                setKpiDefinitionId(
-                  event.target.value ? Number(event.target.value) : "",
-                )
-              }
-              className="select"
-            >
-              <option value="">Tidak ditautkan ke KPI</option>
-              {departmentKpis.map((kpi) => (
-                <option key={kpi.id} value={kpi.id}>
-                  {kpi.department ? `${kpi.department} — ${kpi.name}` : kpi.name}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label htmlFor="task-due-date" className="field-label">
+                Deadline
+              </label>
+              <input
+                id="task-due-date"
+                type="date"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+                required
+                className="input"
+              />
+            </div>
           </div>
 
           <div>
@@ -530,21 +631,61 @@ function TaskDetail({
             />
           </div>
 
-          <div>
-            <label htmlFor="task-evidence" className="field-label">
-              Link bukti laporan
-            </label>
-            <input
-              id="task-evidence"
-              type="url"
-              value={evidenceUrl}
-              onChange={(event) => setEvidenceUrl(event.target.value)}
-              required={status === "submitted"}
-              placeholder="https://drive.anemone.id/..."
-              className="input"
-            />
-            <p className="mt-1 text-[10px] text-ink-400">
-              Wajib diisi saat status berubah menjadi Submitted.
+          <div className="rounded-xl border border-dashed border-slate-200 p-3.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
+              <Paperclip className="h-3.5 w-3.5" />
+              Bukti pendukung (pilih salah satu / keduanya)
+            </p>
+
+            <div className="mt-3">
+              <label htmlFor="task-evidence" className="field-label">
+                Tempel link bukti
+              </label>
+              <input
+                id="task-evidence"
+                type="url"
+                value={proofLink}
+                onChange={(event) => setProofLink(event.target.value)}
+                placeholder="https://drive.anemone.id/..."
+                className="input"
+              />
+            </div>
+
+            <div className="mt-3">
+              <label htmlFor="task-evidence-file" className="field-label">
+                Atau upload file (maks {MAX_ATTACHMENT_LABEL})
+              </label>
+              <input
+                id="task-evidence-file"
+                type="file"
+                accept={ATTACHMENT_ACCEPT}
+                onChange={handleFileChange}
+                className="block w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-xs text-ink-500 file:mr-3 file:rounded-l-xl file:border-0 file:bg-slate-50 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-ink-700 hover:file:bg-slate-100"
+              />
+              {fileUrl ? (
+                <div className="mt-2 flex items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                  <FileText className="h-3 w-3" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {fileName || "File bukti"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFileUrl("");
+                      setFileName("");
+                    }}
+                    className="rounded p-0.5 hover:bg-emerald-100"
+                    aria-label="Hapus file"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              Wajib minimal salah satu sebelum status Submitted. File disimpan
+              aman sebagai data terenkode di database (kompatibel Vercel).
             </p>
           </div>
 
@@ -595,7 +736,6 @@ export function WeeklyBoard({
   days,
   staff,
   departments,
-  departmentKpis,
   tasks,
   user,
 }: {
@@ -603,7 +743,6 @@ export function WeeklyBoard({
   days: Day[];
   staff: Staff[];
   departments: Array<{ id: number; name: string }>;
-  departmentKpis: DepartmentKpiOption[];
   tasks: BoardTask[];
   user: { id: number; name: string; role: Role };
 }) {
@@ -767,6 +906,7 @@ export function WeeklyBoard({
                         <Avatar
                           name={member.name}
                           initials={initials(member.name)}
+                          src={member.avatarUrl}
                           size="sm"
                         />
                         <div className="min-w-0">
@@ -793,47 +933,61 @@ export function WeeklyBoard({
                           className="border-b border-slate-100 px-2 py-2.5 align-top"
                         >
                           <div className="min-h-[96px] space-y-1.5">
-                            {dayTasks.map((task) => (
-                              <button
-                                key={task.id}
-                                type="button"
-                                onClick={() => setSelectedTask(task)}
-                                className={cn(
-                                  "w-full rounded-lg border border-slate-100 border-l-[3px] bg-white p-2 text-left shadow-sm transition",
-                                  taskAccent[task.status],
-                                )}
-                              >
-                                <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink-800">
-                                  {task.title}
-                                </p>
-                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            {dayTasks.map((task) => {
+                              const deadline = getDeadlineInfo(task.dueDate);
+                              return (
+                                <button
+                                  key={task.id}
+                                  type="button"
+                                  onClick={() => setSelectedTask(task)}
+                                  className={cn(
+                                    "w-full rounded-lg border border-slate-100 border-l-[3px] bg-white p-2 text-left shadow-sm transition",
+                                    taskAccent[task.status],
+                                  )}
+                                >
+                                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink-800">
+                                    {task.title}
+                                  </p>
+                                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    <span
+                                      className={cn(
+                                        "h-1.5 w-1.5 shrink-0 rounded-full",
+                                        statusDot[task.status],
+                                      )}
+                                    />
+                                    <span className="text-[9px] font-medium text-ink-400">
+                                      {TASK_STATUS_LABELS[task.status]}
+                                    </span>
+                                    {task.creatorId === task.assigneeId ? (
+                                      <span className="rounded bg-brand-50 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wide text-brand-600">
+                                        Mandiri
+                                      </span>
+                                    ) : null}
+                                    {task.priority === "high" ? (
+                                      <span className="ml-auto rounded bg-rose-50 px-1 py-0.5 text-[8px] font-bold uppercase text-rose-600">
+                                        High
+                                      </span>
+                                    ) : null}
+                                  </div>
                                   <span
                                     className={cn(
-                                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                                      statusDot[task.status],
+                                      "mt-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[8px] font-semibold ring-1 ring-inset",
+                                      DEADLINE_TONE_CLASSES[deadline.tone],
                                     )}
-                                  />
-                                  <span className="text-[9px] font-medium text-ink-400">
-                                    {TASK_STATUS_LABELS[task.status]}
+                                  >
+                                    <CalendarDays className="h-2.5 w-2.5" />
+                                    {formatDateShort(task.dueDate)}
+                                    {deadline.tone === "overdue"
+                                      ? " · Overdue"
+                                      : deadline.tone === "today"
+                                        ? " · Hari ini"
+                                        : deadline.tone === "soon"
+                                          ? " · Segera"
+                                          : ""}
                                   </span>
-                                  {task.creatorId === task.assigneeId ? (
-                                    <span className="rounded bg-brand-50 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wide text-brand-600">
-                                      Mandiri
-                                    </span>
-                                  ) : null}
-                                  {task.priority === "high" ? (
-                                    <span className="ml-auto rounded bg-rose-50 px-1 py-0.5 text-[8px] font-bold uppercase text-rose-600">
-                                      High
-                                    </span>
-                                  ) : null}
-                                </div>
-                                {task.kpiName ? (
-                                  <p className="mt-1.5 line-clamp-1 rounded bg-[#E6F4F4] px-1.5 py-0.5 text-[8px] font-semibold text-aei-teal ring-1 ring-inset ring-[#BFE3E4]">
-                                    KPI: {task.kpiName}
-                                  </p>
-                                ) : null}
-                              </button>
-                            ))}
+                                </button>
+                              );
+                            })}
 
                             {(member.id === user.id
                               ? user.role === "STAFF" || user.role === "SPV"
@@ -898,7 +1052,6 @@ export function WeeklyBoard({
             day={days[addTarget.day - 1]}
             dayOfWeek={addTarget.day}
             staff={staff}
-            departmentKpis={departmentKpis}
             targetStaffId={addTarget.staffId}
             lockAssignee={
               user.role === "STAFF" && addTarget.staffId === user.id
@@ -925,7 +1078,6 @@ export function WeeklyBoard({
             key={selectedTask.id}
             task={selectedTask}
             user={user}
-            departmentKpis={departmentKpis}
             onSaved={refreshAndClose}
           />
         ) : null}

@@ -9,8 +9,10 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   ShieldCheck,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -56,6 +58,18 @@ const navItems = [
     managerOnly: false,
   },
   {
+    href: "/announcements",
+    label: "Sharing & Info",
+    icon: Megaphone,
+    managerOnly: false,
+  },
+  {
+    href: "/profile",
+    label: "Profil Saya",
+    icon: UserRound,
+    managerOnly: false,
+  },
+  {
     href: "/users",
     label: "Manajemen User",
     icon: Users,
@@ -69,6 +83,7 @@ type SidebarUser = {
   role: Role;
   title: string | null;
   departmentName: string | null;
+  avatarUrl: string | null;
 };
 
 function NavContent({
@@ -153,6 +168,7 @@ function NavContent({
             <Avatar
               name={user.name}
               initials={initials(user.name)}
+              src={user.avatarUrl}
               size="sm"
               className="ring-2 ring-white/10"
             />

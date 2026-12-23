@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panduan Penggunaan - Business Operations Workspace</title>
+  <style>
+    :root {
+      --navy: #14243B;
+      --navy-dark: #0f1c2e;
+      --teal: #008B91;
+      --teal-soft: #E6F6F7;
+      --teal-mid: #BFE7E9;
+      --bg: #F4F7FA;
+      --card: #FFFFFF;
+      --text: #1f2d3d;
+      --muted: #5f6f82;
+      --line: #D9E3EE;
+      --gold: #F2B24A;
+      --green: #2E9B6A;
+      --green-soft: #EAF7F1;
+      --blue-soft: #EDF3FA;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); }
+    body {
+      font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canvas {
+      width: 1200px;
+      margin: 0 auto;
+      background: var(--bg);
+      padding: 0 0 0 0;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #1c3554 60%, #163d52 100%);
+      color: #fff;
+      padding: 36px 44px 30px 44px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      right: -60px;
+      top: -60px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: rgba(0, 139, 145, 0.18);
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      right: 180px;
+      bottom: -90px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(0, 139, 145, 0.10);
+      border: 2px solid rgba(255,255,255,0.06);
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      position: relative;
+      z-index: 2;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .logo-wrap {
+      width: 84px;
+      height: 84px;
+      background: #fff;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      flex-shrink: 0;
+    }
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-name {
+      font-size: 14px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #9fd7da;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 40px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .hero h1 span { color: #7fdde2; }
+    .hero-sub {
+      margin-top: 10px;
+      font-size: 16px;
+      color: #d7e5f3;
+      max-width: 760px;
+    }
+    .hero-badge {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 14px 20px;
+      border-radius: 14px;
+      text-align: right;
+      backdrop-filter: blur(2px);
+      min-width: 260px;
+    }
+    .hero-badge .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: #9fd7da;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .hero-badge .url {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+    .hero-badge .note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #c8d8e8;
+    }
+
+    /* Content */
+    .content {
+      padding: 28px 36px 24px 36px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 16px 0;
+    }
+    .section-num {
+      width: 34px;
+      height: 34px;
+      background: var(--teal);
+      color: #fff;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(0,139,145,0.25);
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--navy);
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .section-title p {
+      margin: 2px 0 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Login section */
+    .login-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px 24px 20px 24px;
+      box-shadow: 0 6px 18px rgba(20,36,59,0.05);
+      margin-bottom: 24px;
+    }
+    .login-flow {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr 60px 1fr;
+      align-items: stretch;
+      gap: 0;
+      margin-top: 6px;
+    }
+    .step {
+      background: #FBFCFE;
+      border: 1px solid #E6EDF5;
+      border-radius: 16px;
+      padding: 20px 18px;
+      position: relative;
+      min-height: 160px;
+    }
+    .step-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      font-size: 22px;
+    }
+    .step-icon.teal { background: var(--teal-soft); color: var(--teal); }
+    .step-icon.navy { background: #EAF0F7; color: var(--navy); }
+    .step-icon.green { background: var(--green-soft); color: var(--green); }
+    .step-label {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+    .step h3 {
+      margin: 0 0 8px 0;
+      font-size: 17px;
+      color: var(--navy);
+      font-weight: 800;
+    }
+    .step p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .step .path {
+      display: inline-block;
+      margin-top: 10px;
+      background: #EEF6F7;
+      color: #0b6f74;
+      font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #D5ECEE;
+    }
+    .arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8FB6C2;
+      font-size: 28px;
+      font-weight: 300;
+    }
+    .arrow svg { width: 32px; height: 32px; }
+
+    /* Role cards */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+      align-items: stretch;
+    }
+    .role-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 0;
+      box-shadow: 0 6px 18px rgba(20,36,59,0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .role-head {
+      padding: 20px 20px 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      min-height: 110px;
+    }
+    .role-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .role-icon svg { width: 26px; height: 26px; }
+    .role-icon.staff { background: #E9F7F5; color: #0E8A7A; }
+    .role-icon.spv { background: #EEF3FB; color: #2F5F9E; }
+    .role-icon.hod { background: #FDF3E3; color: #C47A12; }
+    .role-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .role-tag.staff { background: #E6F6F3; color: #0E7C6E; }
+    .role-tag.spv { background: #EBF2FC; color: #2F5F9E; }
+    .role-tag.hod { background: #FBF1DD; color: #B86D08; }
+    .role-head h3 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--navy);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .role-head .who {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .role-body {
+      padding: 18px 20px 20px 20px;
+      flex: 1;
+    }
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .task-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13px;
+      color: #33475f;
+      line-height: 1.6;
+    }
+    .check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .check.staff { background: #E6F6F3; color: #0E7C6E; }
+    .check.spv { background: #EBF2FC; color: #2F5F9E; }
+    .check.hod { background: #FBF1DD; color: #B86D08; }
+    .pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-family: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      background: #F0F4F8;
+      color: #39506a;
+      border: 1px solid #E1E8F0;
+      white-space: nowrap;
+    }
+    .pill.teal {
+      background: #EDF8F8;
+      color: #0b6f74;
+      border-color: #D5ECEE;
+    }
+    .status-flow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .status.progress { background: #FFF4DD; color: #A86200; }
+    .status.submitted { background: #E8F2FF; color: #2E5F9E; }
+    .status-arrow { color: #8a9aaa; font-size: 12px; font-weight: 700; }
+
+    .role-footer {
+      padding: 14px 20px;
+      background: #FAFCFE;
+      border-top: 1px dashed #DCE6F1;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .role-footer strong { color: #445a73; }
+
+    /* Tips */
+    .tips-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 6px 18px rgba(20,36,59,0.05);
+      margin-bottom: 20px;
+    }
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .tip {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px 16px;
+      background: #F8FAFC;
+      border: 1px solid #E8EEF5;
+      border-radius: 14px;
+    }
+    .tip-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tip-icon svg { width: 22px; height: 22px; }
+    .tip h4 {
+      margin: 0 0 5px 0;
+      font-size: 14px;
+      color: var(--navy);
+      font-weight: 800;
+    }
+    .tip p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--navy);
+      color: #d7e5f3;
+      padding: 18px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      font-size: 13px;
+    }
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .footer-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--teal);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .footer strong { color: #ffffff; font-weight: 700; }
+    .footer a {
+      color: #7fdde2;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #9fb3c9;
+      font-size: 12px;
+    }
+    .footer-badge {
+      background: rgba(0,139,145,0.18);
+      color: #9fe3e6;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      border: 1px solid rgba(0,139,145,0.28);
+    }
+
+    /* Small helper */
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-top">
+        <div class="brand">
+          <div class="logo-wrap">
+            <img src="../public/logo-busops.png" alt="Business Operations Logo" />
+          </div>
+          <div>
+            <div class="brand-name">PT Anemone Educipta Investa</div>
+            <h1>Panduan Penggunaan<br/><span>Business Operations Workspace</span></h1>
+            <div class="hero-sub">Panduan singkat untuk tim agar dapat mengelola tugas mingguan, update progres, dan memantau KPI sesuai peran masing-masing.</div>
+          </div>
+        </div>
+        <div class="hero-badge">
+          <div class="label">Akses Aplikasi</div>
+          <div class="url">taks-management.vercel.app</div>
+          <div class="note">Buka dari browser HP atau desktop</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. LOGIN -->
+      <section class="login-card">
+        <div class="section-title">
+          <div class="section-num">1</div>
+          <div>
+            <h2>Cara Login &amp; Aktivasi Akun</h2>
+            <p>Untuk pengguna baru maupun pengguna yang sudah memiliki akun aktif.</p>
+          </div>
+        </div>
+        <div class="login-flow">
+          <div class="step">
+            <div class="step-icon navy">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            </div>
+            <div class="step-label">Langkah 1</div>
+            <h3>Buka Halaman Login</h3>
+            <p>Masuk ke aplikasi lalu login menggunakan <strong>email</strong> dan <strong>password</strong> yang terdaftar.</p>
+            <span class="path">/login</span>
+          </div>
+
+          <div class="arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </div>
+
+          <div class="step">
+            <div class="step-icon teal">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="step-label">Langkah 2 (Akun Baru)</div>
+            <h3>Buat Password</h3>
+            <p>Jika akun baru pertama kali digunakan, Anda akan diarahkan untuk <strong>membuat password</strong> sendiri.</p>
+            <span class="path">/set-password</span>
+          </div>
+
+          <div class="arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </div>
+
+          <div class="step">
+            <div class="step-icon green">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="step-label">Langkah 3</div>
+            <h3>Mulai Bekerja</h3>
+            <p>Setelah login berhasil, Anda akan masuk ke workspace dan bisa langsung melihat tugas serta menu sesuai <strong>role</strong> Anda.</p>
+            <span class="path" style="background:#ECF8F2;color:#1f7a55;border-color:#D4EBE1;">Siap digunakan</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2-4. ROLES -->
+      <div class="section-title" style="margin-bottom: 14px;">
+        <div class="section-num">2</div>
+        <div>
+          <h2>Panduan Berdasarkan Role</h2>
+          <p>Setiap role memiliki akses dan tanggung jawab yang berbeda. Gunakan menu sesuai peran Anda.</p>
+        </div>
+      </div>
+
+      <section class="roles-grid">
+        <!-- STAFF -->
+        <article class="role-card">
+          <div class="role-head">
+            <div class="role-icon staff">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div>
+              <span class="role-tag staff">Role: Staff</span>
+              <h3>Panduan Staff</h3>
+              <div class="who">Fokus pada pengerjaan &amp; pelaporan tugas sendiri</div>
+            </div>
+          </div>
+          <div class="role-body">
+            <ul class="task-list">
+              <li>
+                <span class="check staff">✓</span>
+                <span><strong>Lihat daftar tugas</strong> mingguan Anda di menu <span class="pill teal">/weekly</span>.</span>
+              </li>
+              <li>
+                <span class="check staff">✓</span>
+                <span><strong>Tambah tugas Mandiri / Ad-hoc</strong> untuk diri sendiri jika ada pekerjaan di luar tugas yang diberikan.</span>
+              </li>
+              <li>
+                <span class="check staff">✓</span>
+                <span><strong>Update status tugas</strong> saat dikerjakan hingga selesai, lalu sertakan <strong>bukti link</strong> (file/dokumen) saat submit.
+                  <div class="status-flow">
+                    <span class="status progress">In Progress</span>
+                    <span class="status-arrow">→</span>
+                    <span class="status submitted">Submitted</span>
+                    <span class="muted" style="font-size:11px;">+ bukti link</span>
+                  </div>
+                </span>
+              </li>
+              <li>
+                <span class="check staff">✓</span>
+                <span><strong>Lihat skor KPI</strong> Anda di <span class="pill teal">/kpi</span> (mode <em>read-only</em> / hanya lihat).</span>
+              </li>
+            </ul>
+          </div>
+          <div class="role-footer">
+            <strong>Catatan:</strong> Pastikan bukti link dapat diakses oleh atasan yang melakukan review.
+          </div>
+        </article>
+
+        <!-- SPV -->
+        <article class="role-card">
+          <div class="role-head">
+            <div class="role-icon spv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+              <span class="role-tag spv">Role: Supervisor (SPV)</span>
+              <h3>Panduan SPV</h3>
+              <div class="who">Koordinasi Staff &amp; pelaporan KPI departemen</div>
+            </div>
+          </div>
+          <div class="role-body">
+            <ul class="task-list">
+              <li>
+                <span class="check spv">✓</span>
+                <span><strong>Kelola &amp; nilai tugas Staff</strong> melalui menu <span class="pill teal">/weekly</span> dan <span class="pill teal">/tasks</span> (review, approve/revisi, beri nilai).</span>
+              </li>
+              <li>
+                <span class="check spv">✓</span>
+                <span><strong>Kerjakan tugas dari HOD</strong> seperti biasa. Untuk tugas ini <strong>tidak ada self-review</strong> (dinilai oleh HOD).</span>
+              </li>
+              <li>
+                <span class="check spv">✓</span>
+                <span><strong>Input realisasi KPI Staff</strong> di menu <span class="pill teal">/kpi</span> sesuai departemen yang Anda pegang.</span>
+              </li>
+              <li>
+                <span class="check spv">✓</span>
+                <span>Pastikan tugas Staff memiliki status dan bukti yang jelas agar perhitungan kinerja rapi.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="role-footer">
+            <strong>Cakupan:</strong> SPV mengelola Staff dalam departemen yang sama.
+          </div>
+        </article>
+
+        <!-- HOD -->
+        <article class="role-card">
+          <div class="role-head">
+            <div class="role-icon hod">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div>
+              <span class="role-tag hod">Role: HOD (Superadmin)</span>
+              <h3>Panduan HOD</h3>
+              <div class="who">Monitoring lintas departemen &amp; pengendalian KPI</div>
+            </div>
+          </div>
+          <div class="role-body">
+            <ul class="task-list">
+              <li>
+                <span class="check hod">✓</span>
+                <span><strong>Pantau semua departemen</strong>: <span class="pill">Finance</span> <span class="pill">Accounting</span> <span class="pill">Tax</span> <span class="pill">Warehouse</span> &amp; entitas <span class="pill">AEI</span> <span class="pill">EPIC</span>.</span>
+              </li>
+              <li>
+                <span class="check hod">✓</span>
+                <span><strong>Tugaskan &amp; nilai SPV</strong> melalui <span class="pill teal">/weekly</span> dan <span class="pill teal">/tasks</span>.</span>
+              </li>
+              <li>
+                <span class="check hod">✓</span>
+                <span><strong>Input realisasi KPI Department</strong> di <span class="pill teal">/kpi-department</span> dan <strong>KPI SPV</strong> di <span class="pill teal">/kpi</span>.</span>
+              </li>
+              <li>
+                <span class="check hod">✓</span>
+                <span><strong>Kelola user</strong> (tambah/edit/aktivasi akun tim) di menu <span class="pill teal">/users</span>.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="role-footer">
+            <strong>Akses penuh:</strong> HOD dapat melihat data lintas departemen dan entitas.
+          </div>
+        </article>
+      </section>
+
+      <!-- 5. TIPS -->
+      <section class="tips-card">
+        <div class="section-title" style="margin-bottom: 14px;">
+          <div class="section-num">3</div>
+          <div>
+            <h2>Tips Cepat</h2>
+            <p>Fitur kecil yang membantu pekerjaan harian lebih cepat.</p>
+          </div>
+        </div>
+        <div class="tips-grid">
+          <div class="tip">
+            <div class="tip-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <div>
+              <h4>Notifikasi Lonceng</h4>
+              <p>Klik ikon <strong>lonceng</strong> di header untuk melihat update tugas, review, atau informasi yang perlu ditindaklanjuti.</p>
+            </div>
+          </div>
+          <div class="tip">
+            <div class="tip-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            </div>
+            <div>
+              <h4>Filter Departemen / Entitas</h4>
+              <p>Gunakan filter <strong>Departemen</strong> dan <strong>Entitas</strong> untuk mempersempit tampilan data agar lebih relevan dengan kebutuhan Anda.</p>
+            </div>
+          </div>
+          <div class="tip">
+            <div class="tip-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </div>
+            <div>
+              <h4>Tautan KPI Department</h4>
+              <p>Pada halaman <strong>Weekly Task</strong>, gunakan tautan ke <strong>KPI Department</strong> untuk melihat konteks target dan realisasi departemen dengan cepat.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <strong>Business Operations Department</strong>
+        <span class="footer-dot"></span>
+        <span>PT Anemone Educipta Investa</span>
+        <span class="footer-dot"></span>
+        <a href="https://taks-management.vercel.app">https://taks-management.vercel.app</a>
+      </div>
+      <div class="footer-right">
+        <span class="footer-badge">INTERNAL USE</span>
+        <span>Panduan Penggunaan Workspace</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -41,6 +41,7 @@ type ManagedUser = {
   departmentName: string | null;
   mustChangePassword: boolean;
   isActive: boolean;
+  avatarUrl: string | null;
   managedDepartmentIds: number[];
 };
 
@@ -835,6 +836,7 @@ export function UserManagement({
                           <Avatar
                             name={user.name}
                             initials={initials(user.name)}
+                            src={user.avatarUrl}
                             size="sm"
                           />
                           <div>

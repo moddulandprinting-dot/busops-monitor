@@ -1,4 +1,5 @@
 import { CalendarDays } from "lucide-react";
+import Link from "next/link";
 
 import { NotificationBell } from "@/components/notification-bell";
 import { Avatar } from "@/components/ui/avatar";
@@ -34,15 +35,24 @@ export function Topbar({ user }: { user: SessionUser }) {
         </div>
         <span className="h-6 w-px bg-slate-200" />
         <NotificationBell />
-        <div className="flex items-center gap-2.5">
-          <Avatar name={user.name} initials={initials(user.name)} size="sm" />
+        <Link
+          href="/profile"
+          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-slate-50"
+          title="Edit profil"
+        >
+          <Avatar
+            name={user.name}
+            initials={initials(user.name)}
+            src={user.avatarUrl}
+            size="sm"
+          />
           <div className="leading-tight">
             <p className="text-xs font-semibold text-ink-900">{user.name}</p>
             <p className="text-[10px] text-ink-400">
               {ROLE_LABELS[user.role]}
             </p>
           </div>
-        </div>
+        </Link>
       </div>
     </header>
   );

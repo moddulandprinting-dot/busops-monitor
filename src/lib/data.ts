@@ -12,7 +12,7 @@ import { db } from "@/db";
 import { departments, kpiDefinitions, spvDepartments, tasks, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
 import type { SessionUser } from "@/lib/auth";
-import type { Role, TaskStatus } from "@/lib/constants";
+import type { BusinessEntity, Role, TaskStatus } from "@/lib/constants";
 
 export type TaskFilters = {
   week?: number;
@@ -31,12 +31,18 @@ export type TaskWithPeople = {
   departmentName: string;
   assigneeId: number;
   assigneeName: string;
+  assigneeEntity: BusinessEntity | null;
   creatorId: number;
   week: number;
   dayOfWeek: number;
   dueDate: string;
   notes: string | null;
   evidenceUrl: string | null;
+  proofLink: string | null;
+  evidenceFileName: string | null;
+  evidenceFileUrl: string | null;
+  reviewAttachmentName: string | null;
+  reviewAttachmentUrl: string | null;
   submittedAt: Date | null;
   reviewedAt: Date | null;
   reviewerId: number | null;
@@ -56,6 +62,7 @@ export type StaffMember = {
   title: string | null;
   departmentId: number | null;
   departmentName: string | null;
+  avatarUrl: string | null;
 };
 
 export async function getTasks(
@@ -107,12 +114,18 @@ export async function getTasks(
       departmentName: departments.name,
       assigneeId: tasks.assigneeId,
       assigneeName: users.name,
+      assigneeEntity: users.entity,
       creatorId: tasks.creatorId,
       week: tasks.week,
       dayOfWeek: tasks.dayOfWeek,
       dueDate: tasks.dueDate,
       notes: tasks.notes,
       evidenceUrl: tasks.evidenceUrl,
+      proofLink: tasks.proofLink,
+      evidenceFileName: tasks.evidenceFileName,
+      evidenceFileUrl: tasks.evidenceFileUrl,
+      reviewAttachmentName: tasks.reviewAttachmentName,
+      reviewAttachmentUrl: tasks.reviewAttachmentUrl,
       submittedAt: tasks.submittedAt,
       reviewedAt: tasks.reviewedAt,
       reviewerId: tasks.reviewerId,
@@ -144,6 +157,7 @@ export async function getStaff(user: SessionUser): Promise<StaffMember[]> {
         title: users.title,
         departmentId: users.departmentId,
         departmentName: departments.name,
+        avatarUrl: users.avatarUrl,
       })
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))
@@ -163,6 +177,7 @@ export async function getStaff(user: SessionUser): Promise<StaffMember[]> {
       title: users.title,
       departmentId: users.departmentId,
       departmentName: departments.name,
+      avatarUrl: users.avatarUrl,
     })
     .from(users)
     .leftJoin(departments, eq(users.departmentId, departments.id))
@@ -194,6 +209,7 @@ export type AssignableUser = {
   role: Role;
   departmentId: number | null;
   departmentName: string | null;
+  avatarUrl: string | null;
 };
 
 const assignableColumns = {
@@ -204,6 +220,7 @@ const assignableColumns = {
   role: users.role,
   departmentId: users.departmentId,
   departmentName: departments.name,
+  avatarUrl: users.avatarUrl,
 };
 
 /**

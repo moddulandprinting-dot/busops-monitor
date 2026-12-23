@@ -8,7 +8,6 @@ import {
   getScopedDepartments,
   getTasks,
 } from "@/lib/data";
-import { getKpiDefinitions } from "@/lib/kpi-data";
 import { DAY_LABELS, WEEK_OPTIONS } from "@/lib/constants";
 import {
   formatDateShort,
@@ -34,11 +33,10 @@ export default async function WeeklyPage({
       ? parsedWeek
       : getWeekOfMonth();
 
-  const [tasks, staff, departments, departmentKpis] = await Promise.all([
+  const [tasks, staff, departments] = await Promise.all([
     getTasks(user, { week }),
     getAssignableUsers(user, { includeSelf: user.role === "SPV" }),
     getScopedDepartments(user),
-    getKpiDefinitions("DEPARTMENT"),
   ]);
 
   const boardTasks = tasks.map((task) => ({
@@ -57,11 +55,14 @@ export default async function WeeklyPage({
     dueDate: task.dueDate,
     notes: task.notes,
     evidenceUrl: task.evidenceUrl,
+    proofLink: task.proofLink,
+    evidenceFileName: task.evidenceFileName,
+    evidenceFileUrl: task.evidenceFileUrl,
+    reviewAttachmentName: task.reviewAttachmentName,
+    reviewAttachmentUrl: task.reviewAttachmentUrl,
     qualityScore: task.qualityScore,
     onTime: task.onTime,
     feedback: task.feedback,
-    kpiDefinitionId: task.kpiDefinitionId,
-    kpiName: task.kpiName,
   }));
 
   const days = DAY_LABELS.map((label, index) => {
@@ -101,12 +102,6 @@ export default async function WeeklyPage({
         departments={departments.map((department) => ({
           id: department.id,
           name: department.name,
-        }))}
-        departmentKpis={departmentKpis.map((kpi) => ({
-          id: kpi.id,
-          name: kpi.name,
-          department: kpi.department,
-          pilar: kpi.pilar,
         }))}
         tasks={boardTasks}
         user={{ id: user.id, name: user.name, role: user.role }}

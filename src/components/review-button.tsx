@@ -5,15 +5,27 @@ import {
   CalendarDays,
   CheckCircle2,
   ExternalLink,
+  FileText,
+  ImagePlus,
   Loader2,
+  Paperclip,
   RotateCcw,
   ShieldCheck,
   Star,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Modal } from "@/components/ui/modal";
+import {
+  ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENT_LABEL,
+  isImageDataUrl,
+  readFileAsDataUrl,
+  validateAttachmentDataUrl,
+} from "@/lib/uploads";
 
 type ReviewTask = {
   id: number;
@@ -23,6 +35,8 @@ type ReviewTask = {
   dueDate: string;
   submittedLabel: string;
   evidenceUrl: string | null;
+  evidenceFileUrl: string | null;
+  evidenceFileName: string | null;
   notes: string | null;
   priority: "low" | "medium" | "high";
 };
@@ -34,8 +48,35 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
   const [onTime, setOnTime] = useState(true);
   const [qualityScore, setQualityScore] = useState(80);
   const [feedback, setFeedback] = useState("");
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleAttachmentChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setError(`Ukuran file maksimal ${MAX_ATTACHMENT_LABEL}.`);
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const validation = validateAttachmentDataUrl(dataUrl);
+      if (validation) {
+        setError(validation);
+        return;
+      }
+      setAttachmentUrl(dataUrl);
+      setAttachmentName(file.name);
+      setError(null);
+    } catch {
+      setError("Gagal membaca file lampiran.");
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,6 +93,8 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
           onTime,
           qualityScore,
           feedback,
+          reviewAttachmentUrl: attachmentUrl,
+          reviewAttachmentName: attachmentName,
         }),
       });
 
@@ -118,15 +161,48 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
               </div>
             ) : null}
 
-            {task.evidenceUrl ? (
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200/70 pt-3">
+              {task.evidenceUrl ? (
+                <a
+                  href={task.evidenceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Buka link bukti
+                </a>
+              ) : null}
+              {task.evidenceFileUrl ? (
+                <a
+                  href={task.evidenceFileUrl}
+                  download={task.evidenceFileName ?? "bukti-pekerjaan"}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {task.evidenceFileName ?? "Unduh file bukti"}
+                </a>
+              ) : null}
+              {!task.evidenceUrl && !task.evidenceFileUrl ? (
+                <span className="text-[11px] text-ink-400">
+                  Tidak ada bukti pendukung.
+                </span>
+              ) : null}
+            </div>
+
+            {task.evidenceFileUrl && isImageDataUrl(task.evidenceFileUrl) ? (
               <a
-                href={task.evidenceUrl}
+                href={task.evidenceFileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+                className="mt-3 block overflow-hidden rounded-lg border border-slate-200 bg-white"
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Buka bukti laporan
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={task.evidenceFileUrl}
+                  alt={task.evidenceFileName ?? "Bukti pekerjaan"}
+                  className="max-h-48 w-full object-contain"
+                />
               </a>
             ) : null}
           </div>
@@ -262,6 +338,56 @@ export function ReviewButton({ task }: { task: ReviewTask }) {
               }
               className="textarea"
             />
+          </div>
+
+          <div className="rounded-xl border border-dashed border-slate-200 p-3.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
+              <ImagePlus className="h-3.5 w-3.5" />
+              Lampiran petunjuk revisi
+              <span className="font-normal normal-case text-ink-400">
+                (opsional)
+              </span>
+            </p>
+            <input
+              type="file"
+              accept={ATTACHMENT_ACCEPT}
+              onChange={handleAttachmentChange}
+              className="mt-2 block w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-xs text-ink-500 file:mr-3 file:rounded-l-xl file:border-0 file:bg-slate-50 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-ink-700 hover:file:bg-slate-100"
+              aria-label="Upload lampiran petunjuk revisi"
+            />
+            {attachmentUrl ? (
+              <div className="mt-2 space-y-2">
+                <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                  <Paperclip className="h-3 w-3" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {attachmentName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachmentUrl("");
+                      setAttachmentName("");
+                    }}
+                    className="rounded p-0.5 hover:bg-emerald-100"
+                    aria-label="Hapus lampiran"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                {isImageDataUrl(attachmentUrl) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={attachmentUrl}
+                    alt="Preview lampiran revisi"
+                    className="max-h-40 w-full rounded-lg border border-slate-200 object-contain"
+                  />
+                ) : null}
+              </div>
+            ) : null}
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              Gambar/PDF/dokumen maks {MAX_ATTACHMENT_LABEL}, tersimpan aman di
+              database dan dapat dilihat staff sebagai panduan revisi.
+            </p>
           </div>
 
           {error ? (

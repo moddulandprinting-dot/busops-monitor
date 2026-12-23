@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { departments, tasks, users } from "@/db/schema";
 import { getScopedDepartmentIds } from "@/lib/access";
+import {
+  getScopedAnnouncements,
+  type AnnouncementWithMeta,
+} from "@/lib/announcements";
 import { getCurrentUser } from "@/lib/auth";
 import type { TaskStatus } from "@/lib/constants";
 
@@ -18,18 +22,23 @@ export type NotificationReason =
 
 export type NotificationItem = {
   id: string;
-  taskId: number;
+  kind: "task" | "announcement";
   title: string;
-  reason: NotificationReason;
   message: string;
-  status: TaskStatus;
-  assigneeName: string;
-  departmentName: string;
-  dueDate: string;
-  week: number;
-  dayOfWeek: number;
-  overdue: boolean;
   href: string;
+  // Task-specific
+  taskId?: number;
+  reason?: NotificationReason;
+  status?: TaskStatus;
+  assigneeName?: string;
+  departmentName?: string;
+  dueDate?: string;
+  week?: number;
+  dayOfWeek?: number;
+  overdue?: boolean;
+  // Announcement-specific
+  authorName?: string;
+  createdAt?: string;
 };
 
 const REASON_LABELS: Record<NotificationReason, string> = {
@@ -66,6 +75,27 @@ function hrefFor(
   }
 }
 
+function toAnnouncementItem(
+  announcement: AnnouncementWithMeta,
+): NotificationItem {
+  return {
+    id: `announcement-${announcement.id}`,
+    kind: "announcement",
+    title: announcement.title,
+    message: `Info baru dari ${announcement.authorName}`,
+    href: "/announcements",
+    authorName: announcement.authorName,
+    departmentName: announcement.departmentName ?? "Semua Departemen",
+    createdAt: announcement.createdAt.toISOString(),
+  };
+}
+
+async function announcementsOnly(user: Awaited<ReturnType<typeof getCurrentUser>>) {
+  const announcements = user ? await getScopedAnnouncements(user, 5) : [];
+  const items = announcements.map(toAnnouncementItem);
+  return NextResponse.json({ count: items.length, items });
+}
+
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {
@@ -89,7 +119,7 @@ export async function GET() {
   if (user.role === "HOD") {
     const departmentIds = await getScopedDepartmentIds(user);
     if (departmentIds.length === 0) {
-      return NextResponse.json({ count: 0, items: [] });
+      return announcementsOnly(user);
     }
     conditions = and(
       inArray(tasks.departmentId, departmentIds),
@@ -116,7 +146,7 @@ export async function GET() {
     conditions = and(eq(tasks.assigneeId, user.id), personalCondition);
   }
 
-  const [rows, countRows] = await Promise.all([
+  const [rows, countRows, announcements] = await Promise.all([
     db
       .select({
         id: tasks.id,
@@ -139,9 +169,10 @@ export async function GET() {
       .select({ total: sql<number>`count(*)::int` })
       .from(tasks)
       .where(conditions),
+    getScopedAnnouncements(user, 5),
   ]);
 
-  const items: NotificationItem[] = rows.map((row) => {
+  const taskItems: NotificationItem[] = rows.map((row) => {
     const isOwnTask = row.assigneeId === user.id;
     const overdue = row.dueDate < today && row.status !== "approved";
 
@@ -164,6 +195,7 @@ export async function GET() {
 
     return {
       id: `${row.id}-${reason}`,
+      kind: "task",
       taskId: row.id,
       title: row.title,
       reason,
@@ -179,8 +211,11 @@ export async function GET() {
     };
   });
 
+  const announcementItems = announcements.map(toAnnouncementItem);
+
   return NextResponse.json({
-    count: countRows[0]?.total ?? items.length,
-    items,
+    count:
+      (countRows[0]?.total ?? taskItems.length) + announcementItems.length,
+    items: [...announcementItems, ...taskItems],
   });
 }

@@ -49,6 +49,7 @@ export const users = pgTable(
       .notNull()
       .default(true),
     isActive: boolean("is_active").notNull().default(true),
+    avatarUrl: text("avatar_url"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -128,6 +129,11 @@ export const tasks = pgTable(
     dueDate: date("due_date", { mode: "string" }).notNull(),
     notes: text("notes"),
     evidenceUrl: text("evidence_url"),
+    proofLink: text("proof_link"),
+    evidenceFileName: text("evidence_file_name"),
+    evidenceFileUrl: text("evidence_file_url"),
+    reviewAttachmentName: text("review_attachment_name"),
+    reviewAttachmentUrl: text("review_attachment_url"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewerId: integer("reviewer_id").references(() => users.id, {
@@ -187,8 +193,31 @@ export const kpiEntries = pgTable(
   ],
 );
 
+export const departmentAnnouncements = pgTable(
+  "department_announcements",
+  {
+    id: serial("id").primaryKey(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    departmentId: integer("department_id").references(() => departments.id, {
+      onDelete: "set null",
+    }),
+    authorId: integer("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("department_announcements_department_idx").on(table.departmentId),
+    index("department_announcements_created_idx").on(table.createdAt),
+  ],
+);
+
 export type Department = typeof departments.$inferSelect;
 export type User = typeof users.$inferSelect;
+export type DepartmentAnnouncement = typeof departmentAnnouncements.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
 export type KpiDefinitionRow = typeof kpiDefinitions.$inferSelect;

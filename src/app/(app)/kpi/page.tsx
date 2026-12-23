@@ -341,6 +341,7 @@ export default async function KpiIndividualPage({
                     <Avatar
                       name={target.name}
                       initials={initials(target.name)}
+                      src={target.avatarUrl}
                       size="md"
                     />
                     <div className="min-w-0">
@@ -446,6 +447,7 @@ export default async function KpiIndividualPage({
                           <th className="table-head">Bobot</th>
                           <th className="table-head">Realisasi</th>
                           <th className="table-head">Skor</th>
+                          <th className="table-head">Skor Tertimbang</th>
                           <th className="table-head">Status</th>
                           <th className="table-head">Bukti & Catatan</th>
                           {canEdit ? (
@@ -518,6 +520,20 @@ export default async function KpiIndividualPage({
                               )}
                             </td>
                             <td className="table-cell">
+                              {item.weightedScore !== null ? (
+                                <div>
+                                  <span className="inline-flex min-w-[48px] justify-center rounded-lg bg-aei-navy px-2 py-1 text-xs font-bold text-white">
+                                    {item.weightedScore.toFixed(1)}%
+                                  </span>
+                                  <p className="mt-0.5 text-[9px] text-ink-400">
+                                    {(item.score ?? 0).toFixed(1)} × {item.weight}% ÷ 100
+                                  </p>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-ink-300">—</span>
+                              )}
+                            </td>
+                            <td className="table-cell">
                               <KpiStatusBadge status={item.status} />
                             </td>
                             <td className="table-cell max-w-[220px]">
@@ -579,6 +595,42 @@ export default async function KpiIndividualPage({
                           </tr>
                         ))}
                       </tbody>
+                      <tfoot className="border-t-2 border-slate-200 bg-slate-50/80">
+                        <tr>
+                          <td
+                            colSpan={2}
+                            className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-ink-700"
+                          >
+                            Total
+                          </td>
+                          <td className="px-4 py-3 text-xs font-bold text-aei-navy">
+                            {summary.applicableWeight}%
+                          </td>
+                          <td
+                            colSpan={2}
+                            className="px-4 py-3 text-[10px] text-ink-400"
+                          >
+                            bobot applicable
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex min-w-[48px] justify-center rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white">
+                              {summary.weightedTotal.toFixed(1)}%
+                            </span>
+                            <p className="mt-0.5 text-[9px] text-ink-400">
+                              Σ skor tertimbang
+                            </p>
+                          </td>
+                          <td
+                            colSpan={canEdit ? 3 : 2}
+                            className="px-4 py-3 text-[10px] leading-relaxed text-ink-500"
+                          >
+                            Weighted Score ternormalisasi:{" "}
+                            <span className="font-bold text-ink-800">
+                              {summary.weightedScore.toFixed(1)} / 100
+                            </span>
+                          </td>
+                        </tr>
+                      </tfoot>
                     </table>
                   </div>
                 ) : (

@@ -17,6 +17,7 @@ export type SessionUser = {
   departmentName: string | null;
   mustChangePassword: boolean;
   isActive: boolean;
+  avatarUrl: string | null;
 };
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
@@ -35,6 +36,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       departmentName: departments.name,
       mustChangePassword: users.mustChangePassword,
       isActive: users.isActive,
+      avatarUrl: users.avatarUrl,
     })
     .from(users)
     .leftJoin(departments, eq(users.departmentId, departments.id))

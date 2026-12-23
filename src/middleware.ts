@@ -28,5 +28,7 @@ export const config = {
     "/tasks/:path*",
     "/kpi/:path*",
     "/kpi-department/:path*",
+    "/announcements/:path*",
+    "/profile/:path*",
   ],
 };

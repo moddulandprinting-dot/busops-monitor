@@ -16,7 +16,10 @@ export function initials(name: string): string {
 
 export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return "—";
-  const value = typeof date === "string" ? new Date(`${date}T00:00:00`) : date;
+  const value =
+    typeof date === "string"
+      ? new Date(date.length <= 10 ? `${date}T00:00:00` : date)
+      : date;
   if (Number.isNaN(value.getTime())) return "—";
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -27,7 +30,10 @@ export function formatDate(date: string | Date | null | undefined): string {
 
 export function formatDateShort(date: string | Date | null | undefined): string {
   if (!date) return "—";
-  const value = typeof date === "string" ? new Date(`${date}T00:00:00`) : date;
+  const value =
+    typeof date === "string"
+      ? new Date(date.length <= 10 ? `${date}T00:00:00` : date)
+      : date;
   if (Number.isNaN(value.getTime())) return "—";
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -60,3 +66,66 @@ export function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
+
+export function todayIsoDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function currentPeriodMonth(date = new Date()): string {
+  return todayIsoDate(date).slice(0, 7);
+}
+
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00`);
+  return !Number.isNaN(parsed.getTime());
+}
+
+export type DeadlineTone = "overdue" | "today" | "soon" | "normal";
+
+export type DeadlineInfo = {
+  tone: DeadlineTone;
+  days: number;
+  label: string;
+};
+
+/**
+ * Menentukan warna/urgensi deadline relatif terhadap hari ini.
+ * `days` negatif berarti sudah melewati tenggat.
+ */
+export function getDeadlineInfo(
+  dueDate: string,
+  now = new Date(),
+): DeadlineInfo {
+  const due = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(due.getTime())) {
+    return { tone: "normal", days: 0, label: formatDateShort(dueDate) };
+  }
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
+
+  if (days < 0) {
+    return {
+      tone: "overdue",
+      days,
+      label: `Overdue ${Math.abs(days)} hari`,
+    };
+  }
+  if (days === 0) return { tone: "today", days, label: "Deadline hari ini" };
+  if (days === 1) return { tone: "soon", days, label: "Deadline besok" };
+  if (days <= 2) {
+    return { tone: "soon", days, label: `Deadline ${days} hari lagi` };
+  }
+  return { tone: "normal", days, label: `Due ${formatDateShort(dueDate)}` };
+}
+
+export const DEADLINE_TONE_CLASSES: Record<DeadlineTone, string> = {
+  overdue: "bg-rose-50 text-rose-700 ring-rose-200",
+  today: "bg-rose-50 text-rose-700 ring-rose-200",
+  soon: "bg-amber-50 text-amber-700 ring-amber-200",
+  normal: "bg-slate-50 text-ink-500 ring-slate-200",
+};

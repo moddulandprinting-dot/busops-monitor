@@ -19,6 +19,7 @@ export type ManagedUser = {
   departmentName: string | null;
   mustChangePassword: boolean;
   isActive: boolean;
+  avatarUrl: string | null;
   managedDepartmentIds: number[];
 };
 
@@ -42,6 +43,7 @@ export async function getManagedUsers(
         departmentName: departments.name,
         mustChangePassword: users.mustChangePassword,
         isActive: users.isActive,
+        avatarUrl: users.avatarUrl,
       })
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))
@@ -63,6 +65,7 @@ export async function getManagedUsers(
         departmentName: departments.name,
         mustChangePassword: users.mustChangePassword,
         isActive: users.isActive,
+        avatarUrl: users.avatarUrl,
       })
       .from(users)
       .leftJoin(departments, eq(users.departmentId, departments.id))

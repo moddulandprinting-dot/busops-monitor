@@ -2,6 +2,7 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  FileText,
   Filter,
   Link2,
   RotateCcw,
@@ -216,15 +217,25 @@ export default async function TasksPage({
                       <p className="mt-0.5 line-clamp-1 text-[10px] text-ink-400">
                         {task.description ?? "Tanpa deskripsi"}
                       </p>
-                      {task.evidenceUrl ? (
+                      {task.proofLink || task.evidenceUrl ? (
                         <a
-                          href={task.evidenceUrl}
+                          href={task.proofLink ?? task.evidenceUrl ?? "#"}
                           target="_blank"
                           rel="noreferrer"
                           className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-brand-600 hover:text-brand-700"
                         >
                           <Link2 className="h-3 w-3" />
-                          Bukti laporan
+                          Link bukti
+                        </a>
+                      ) : null}
+                      {task.evidenceFileUrl ? (
+                        <a
+                          href={task.evidenceFileUrl}
+                          download={task.evidenceFileName ?? "bukti-pekerjaan"}
+                          className="mt-1.5 ml-3 inline-flex items-center gap-1 text-[10px] font-semibold text-brand-600 hover:text-brand-700"
+                        >
+                          <FileText className="h-3 w-3" />
+                          File bukti
                         </a>
                       ) : null}
                     </td>
@@ -309,7 +320,9 @@ export default async function TasksPage({
                             departmentName: task.departmentName,
                             dueDate: formatDate(task.dueDate),
                             submittedLabel: formatDate(task.submittedAt),
-                            evidenceUrl: task.evidenceUrl,
+                            evidenceUrl: task.proofLink ?? task.evidenceUrl,
+                            evidenceFileUrl: task.evidenceFileUrl,
+                            evidenceFileName: task.evidenceFileName,
                             notes: task.notes,
                             priority: task.priority,
                           }}

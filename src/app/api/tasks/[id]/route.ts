@@ -2,19 +2,12 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { kpiDefinitions, tasks, users } from "@/db/schema";
+import { tasks, users } from "@/db/schema";
 import { canManageDepartment } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import type { TaskStatus } from "@/lib/constants";
-
-function isValidHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
+import { isValidHttpUrl, validateAttachmentDataUrl } from "@/lib/uploads";
+import { isValidIsoDate } from "@/lib/utils";
 
 export async function PATCH(
   request: Request,
@@ -79,48 +72,68 @@ export async function PATCH(
 
     const notes =
       typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) : "";
-    const evidenceUrl =
-      typeof body.evidenceUrl === "string" ? body.evidenceUrl.trim() : "";
-    const kpiDefinitionIdRaw = body.kpiDefinitionId;
-    const kpiDefinitionId =
-      kpiDefinitionIdRaw === undefined
-        ? undefined
-        : kpiDefinitionIdRaw === null || kpiDefinitionIdRaw === ""
-          ? null
-          : Number(kpiDefinitionIdRaw);
 
-    if (evidenceUrl && !isValidHttpUrl(evidenceUrl)) {
+    const linkProvided =
+      body.proofLink !== undefined || body.evidenceUrl !== undefined;
+    const rawLink =
+      typeof body.proofLink === "string"
+        ? body.proofLink
+        : typeof body.evidenceUrl === "string"
+          ? body.evidenceUrl
+          : "";
+    const proofLink = rawLink.trim();
+
+    const fileProvided = body.evidenceFileUrl !== undefined;
+    const evidenceFileUrl =
+      typeof body.evidenceFileUrl === "string"
+        ? body.evidenceFileUrl.trim()
+        : "";
+    const evidenceFileName =
+      typeof body.evidenceFileName === "string"
+        ? body.evidenceFileName.trim().slice(0, 255)
+        : "";
+
+    const dueDateValue =
+      typeof body.dueDate === "string" ? body.dueDate.trim() : "";
+    if (dueDateValue && !isValidIsoDate(dueDateValue)) {
+      return NextResponse.json(
+        { error: "Format deadline tidak valid (YYYY-MM-DD)." },
+        { status: 400 },
+      );
+    }
+
+    if (proofLink && !isValidHttpUrl(proofLink)) {
       return NextResponse.json(
         { error: "Link bukti harus berupa URL http/https yang valid." },
         { status: 400 },
       );
     }
 
-    if (status === "submitted" && !evidenceUrl) {
-      return NextResponse.json(
-        { error: "Link bukti laporan wajib diisi sebelum submit." },
-        { status: 400 },
-      );
+    if (evidenceFileUrl) {
+      const attachmentError = validateAttachmentDataUrl(evidenceFileUrl);
+      if (attachmentError) {
+        return NextResponse.json(
+          { error: `Lampiran bukti: ${attachmentError}` },
+          { status: 400 },
+        );
+      }
     }
 
-    if (kpiDefinitionId !== undefined && kpiDefinitionId !== null) {
-      if (!Number.isInteger(kpiDefinitionId) || kpiDefinitionId <= 0) {
-        return NextResponse.json(
-          { error: "KPI terkait tidak valid." },
-          { status: 400 },
-        );
-      }
-      const [kpi] = await db
-        .select({ id: kpiDefinitions.id, scope: kpiDefinitions.scope })
-        .from(kpiDefinitions)
-        .where(eq(kpiDefinitions.id, kpiDefinitionId))
-        .limit(1);
-      if (!kpi || kpi.scope !== "DEPARTMENT") {
-        return NextResponse.json(
-          { error: "KPI terkait harus berupa KPI Department yang valid." },
-          { status: 400 },
-        );
-      }
+    const effectiveLink = linkProvided
+      ? proofLink
+      : (task.proofLink ?? task.evidenceUrl ?? "");
+    const effectiveFile = fileProvided
+      ? evidenceFileUrl
+      : (task.evidenceFileUrl ?? "");
+
+    if (status === "submitted" && !effectiveLink && !effectiveFile) {
+      return NextResponse.json(
+        {
+          error:
+            "Bukti pendukung wajib diisi sebelum submit: unggah file ATAU tempel link bukti.",
+        },
+        { status: 400 },
+      );
     }
 
     const [updated] = await db
@@ -128,8 +141,14 @@ export async function PATCH(
       .set({
         status,
         notes: notes || null,
-        evidenceUrl: evidenceUrl || null,
-        ...(kpiDefinitionId !== undefined ? { kpiDefinitionId } : {}),
+        // evidence_url dipertahankan untuk kompatibilitas data lama.
+        proofLink: effectiveLink || null,
+        evidenceUrl: effectiveLink || null,
+        evidenceFileUrl: effectiveFile || null,
+        evidenceFileName: effectiveFile
+          ? evidenceFileName || task.evidenceFileName
+          : null,
+        dueDate: dueDateValue || task.dueDate,
         submittedAt: status === "submitted" ? new Date() : task.submittedAt,
         updatedAt: new Date(),
       })
@@ -218,6 +237,37 @@ export async function PATCH(
       );
     }
 
+    const reviewAttachmentUrl =
+      typeof body.reviewAttachmentUrl === "string"
+        ? body.reviewAttachmentUrl.trim()
+        : "";
+    const reviewAttachmentName =
+      typeof body.reviewAttachmentName === "string"
+        ? body.reviewAttachmentName.trim().slice(0, 255)
+        : "";
+
+    if (reviewAttachmentUrl) {
+      if (reviewAttachmentUrl.startsWith("data:")) {
+        const attachmentError = validateAttachmentDataUrl(
+          reviewAttachmentUrl,
+        );
+        if (attachmentError) {
+          return NextResponse.json(
+            { error: `Lampiran revisi: ${attachmentError}` },
+            { status: 400 },
+          );
+        }
+      } else if (!isValidHttpUrl(reviewAttachmentUrl)) {
+        return NextResponse.json(
+          {
+            error:
+              "Lampiran revisi harus berupa file terunggah atau URL http/https yang valid.",
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     const [updated] = await db
       .update(tasks)
       .set({
@@ -227,6 +277,10 @@ export async function PATCH(
         qualityScore,
         onTime,
         feedback,
+        reviewAttachmentUrl: reviewAttachmentUrl || null,
+        reviewAttachmentName: reviewAttachmentUrl
+          ? reviewAttachmentName || "Lampiran revisi"
+          : null,
         updatedAt: new Date(),
       })
       .where(eq(tasks.id, taskId))

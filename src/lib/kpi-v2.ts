@@ -42,6 +42,8 @@ export type KpiScorecardItem = {
   entry: KpiEntryInput | null;
   actualValue: number | null;
   score: number | null;
+  /** Kontribusi tertimbang: (skor capaian × bobot) ÷ 100. */
+  weightedScore: number | null;
   status: KpiEntryStatus;
   naReason: string | null;
   evidenceNote: string | null;
@@ -67,6 +69,8 @@ export type KpiScorecardAggregate = {
   applicableWeight: number;
   validatedWeight: number;
   weightedScore: number;
+  /** Total penjumlahan skor tertimbang semua indikator tervalidasi. */
+  weightedTotal: number;
   coverage: number;
   counts: KpiScorecardCounts;
 };
@@ -123,6 +127,18 @@ export function calculateKpiScore(
 
 /** Alias agar mudah dipakai sebagai helper generik. */
 export const calculateScore = calculateKpiScore;
+
+/**
+ * Skor tertimbang (weighted contribution) = (Skor Capaian % × Bobot %) ÷ 100.
+ * Contoh: bobot 40% dan capaian 100% menghasilkan 40%.
+ */
+export function calculateWeightedContribution(
+  score: number | null,
+  weight: number | null,
+): number | null {
+  if (score === null || weight === null) return null;
+  return (score * weight) / 100;
+}
 
 export function evaluateKpiEntry(input: {
   scoringType: KpiScoringType;
@@ -229,6 +245,7 @@ function aggregateItems(items: KpiScorecardItem[]): KpiScorecardAggregate {
     validatedWeight,
     weightedScore:
       applicableWeight > 0 ? weightedSum / applicableWeight : 0,
+    weightedTotal: weightedSum / 100,
     coverage: calculateCoverage(validatedWeight, applicableWeight),
     counts,
   };
@@ -259,6 +276,7 @@ export function summarizeKpiScorecard(
       entry,
       actualValue,
       score,
+      weightedScore: calculateWeightedContribution(score, weight),
       status: entry?.status ?? "EMPTY",
       naReason: entry?.naReason ?? null,
       evidenceNote: entry?.evidenceNote ?? null,

@@ -9,6 +9,7 @@ import {
   Clock3,
   ListTodo,
   Loader2,
+  Megaphone,
   RefreshCw,
   RotateCcw,
   type LucideIcon,
@@ -29,18 +30,21 @@ type NotificationReason =
 
 type NotificationItem = {
   id: string;
-  taskId: number;
+  kind: "task" | "announcement";
   title: string;
-  reason: NotificationReason;
   message: string;
-  status: TaskStatus;
-  assigneeName: string;
-  departmentName: string;
-  dueDate: string;
-  week: number;
-  dayOfWeek: number;
-  overdue: boolean;
   href: string;
+  taskId?: number;
+  reason?: NotificationReason;
+  status?: TaskStatus;
+  assigneeName?: string;
+  departmentName?: string;
+  dueDate?: string;
+  week?: number;
+  dayOfWeek?: number;
+  overdue?: boolean;
+  authorName?: string;
+  createdAt?: string;
 };
 
 const reasonStyles: Record<
@@ -67,6 +71,11 @@ const reasonStyles: Record<
     icon: RotateCcw,
     iconClass: "bg-rose-50 text-rose-600 ring-rose-100",
   },
+};
+
+const announcementStyle = {
+  icon: Megaphone,
+  iconClass: "bg-violet-50 text-violet-600 ring-violet-100",
 };
 
 export function NotificationBell() {
@@ -213,8 +222,19 @@ export function NotificationBell() {
           ) : (
             <div className="max-h-[380px] overflow-y-auto">
               {items.map((item) => {
-                const meta = reasonStyles[item.reason];
-                const Icon = meta.icon;
+                const isAnnouncement = item.kind === "announcement";
+                const meta =
+                  !isAnnouncement && item.reason
+                    ? reasonStyles[item.reason]
+                    : null;
+                const Icon = isAnnouncement
+                  ? announcementStyle.icon
+                  : (meta?.icon ?? Bell);
+                const iconClass = isAnnouncement
+                  ? announcementStyle.iconClass
+                  : (meta?.iconClass ??
+                    "bg-slate-50 text-ink-500 ring-slate-100");
+
                 return (
                   <Link
                     key={item.id}
@@ -225,7 +245,7 @@ export function NotificationBell() {
                     <span
                       className={cn(
                         "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset",
-                        meta.iconClass,
+                        iconClass,
                       )}
                     >
                       <Icon className="h-4 w-4" />
@@ -238,7 +258,13 @@ export function NotificationBell() {
                         <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-300 group-hover:text-brand-600" />
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={item.status} dot={false} />
+                        {isAnnouncement ? (
+                          <span className="pill bg-violet-50 text-violet-700 ring-violet-200">
+                            Info
+                          </span>
+                        ) : item.status ? (
+                          <StatusBadge status={item.status} dot={false} />
+                        ) : null}
                         {item.overdue && item.reason !== "overdue" ? (
                           <span className="pill bg-rose-50 text-rose-700 ring-rose-200">
                             Overdue
@@ -249,8 +275,17 @@ export function NotificationBell() {
                         </span>
                       </span>
                       <span className="mt-1 block truncate text-[10px] text-ink-400">
-                        {item.assigneeName} · {item.departmentName} · Due{" "}
-                        {formatDateShort(item.dueDate)}
+                        {isAnnouncement
+                          ? `${item.authorName ?? "Tim"} · ${
+                              item.departmentName ?? "Semua Departemen"
+                            }${
+                              item.createdAt
+                                ? ` · ${formatDateShort(item.createdAt.slice(0, 10))}`
+                                : ""
+                            }`
+                          : `${item.assigneeName ?? "-"} · ${
+                              item.departmentName ?? "-"
+                            } · Due ${formatDateShort(item.dueDate)}`}
                       </span>
                     </span>
                   </Link>
@@ -259,13 +294,21 @@ export function NotificationBell() {
             </div>
           )}
 
-          <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
             <Link
               href="/tasks"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-brand-600 transition hover:text-brand-700"
+              className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-600 transition hover:text-brand-700"
             >
               Lihat semua tugas
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+            <Link
+              href="/announcements"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-500 transition hover:text-ink-800"
+            >
+              Info departemen
               <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
